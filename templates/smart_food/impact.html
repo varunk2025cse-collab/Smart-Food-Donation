@@ -1,0 +1,186 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Our Impact — Smart Food System{% endblock %}
+{% block nav_impact %}active{% endblock %}
+{% block topbar_title %}💚 Our Impact{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.impact-hero{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(59,130,246,.1));border:1px solid rgba(16,185,129,.2);border-radius:16px;padding:32px;text-align:center;margin-bottom:28px;}
+.impact-hero-title{font-size:2rem;font-weight:900;background:linear-gradient(135deg,#10b981,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.impact-hero-sub{color:var(--text2);font-size:1rem;margin-top:8px;}
+.big-counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px;}
+.big-counter{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px 16px;text-align:center;position:relative;overflow:hidden;}
+.big-counter::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.big-counter.green::before{background:linear-gradient(90deg,#10b981,#06b6d4);}
+.big-counter.blue::before{background:linear-gradient(90deg,#3b82f6,#8b5cf6);}
+.big-counter.orange::before{background:linear-gradient(90deg,#f59e0b,#ec4899);}
+.big-counter.purple::before{background:linear-gradient(90deg,#8b5cf6,#3b82f6);}
+.big-counter.red::before{background:linear-gradient(90deg,#ef4444,#f97316);}
+.counter-num{font-size:2.8rem;font-weight:900;line-height:1;}
+.big-counter.green .counter-num{color:#10b981;}
+.big-counter.blue .counter-num{color:#3b82f6;}
+.big-counter.orange .counter-num{color:#f59e0b;}
+.big-counter.purple .counter-num{color:#8b5cf6;}
+.big-counter.red .counter-num{color:#ef4444;}
+.counter-label{font-size:.78rem;color:var(--muted);margin-top:6px;}
+.counter-icon{font-size:1.8rem;margin-bottom:10px;}
+.leaderboard-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.leaderboard-row:last-child{border-bottom:none;}
+.rank-badge{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;flex-shrink:0;}
+.rank-1{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;}
+.rank-2{background:linear-gradient(135deg,#6b7280,#9ca3af);color:#fff;}
+.rank-3{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;}
+.rank-other{background:var(--surface2);color:var(--muted);}
+.chart-wrap{position:relative;height:250px;}
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="impact-hero">
+  <div style="font-size:3rem;margin-bottom:12px;">🌾</div>
+  <div class="impact-hero-title">Together We Are Feeding India</div>
+  <div class="impact-hero-sub">Every meal counts. Every volunteer matters. Every donor saves lives.</div>
+  <div style="margin-top:16px;font-size:.875rem;color:var(--muted);">Real-time impact since we started — updated live</div>
+</div>
+
+<!-- BIG COUNTERS -->
+<div class="big-counters">
+  <div class="big-counter green">
+    <div class="counter-icon">👥</div>
+    <div class="counter-num">{{ total_people_fed }}</div>
+    <div class="counter-label">People Fed</div>
+  </div>
+  <div class="big-counter orange">
+    <div class="counter-icon">⚖️</div>
+    <div class="counter-num">{{ total_kg }}</div>
+    <div class="counter-label">kg Food Distributed</div>
+  </div>
+  <div class="big-counter blue">
+    <div class="counter-icon">✅</div>
+    <div class="counter-num">{{ total_deliveries }}</div>
+    <div class="counter-label">Deliveries Completed</div>
+  </div>
+  <div class="big-counter green">
+    <div class="counter-icon">♻️</div>
+    <div class="counter-num">{{ waste_saved }}</div>
+    <div class="counter-label">kg Waste Prevented</div>
+  </div>
+  <div class="big-counter purple">
+    <div class="counter-icon">🚴</div>
+    <div class="counter-num">{{ total_volunteers }}</div>
+    <div class="counter-label">Volunteers</div>
+  </div>
+  <div class="big-counter blue">
+    <div class="counter-icon">🍱</div>
+    <div class="counter-num">{{ total_donors }}</div>
+    <div class="counter-label">Donors</div>
+  </div>
+  <div class="big-counter orange">
+    <div class="counter-icon">🏢</div>
+    <div class="counter-num">{{ total_ngos }}</div>
+    <div class="counter-label">NGOs</div>
+  </div>
+  <div class="big-counter red">
+    <div class="counter-icon">📍</div>
+    <div class="counter-num">{{ areas_covered }}</div>
+    <div class="counter-label">Areas Covered</div>
+  </div>
+</div>
+
+<!-- 30-DAY TREND CHART -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><div><div class="card-title">📈 30-Day Impact Trend</div><div class="card-subtitle">People fed and food distributed daily</div></div></div>
+  <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+</div>
+
+<!-- LEADERBOARDS -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">🏆 Top Donors</div><div class="card-subtitle">By total kg donated</div></div>
+    {% for donor in top_donors %}
+    <div class="leaderboard-row">
+      <div class="rank-badge rank-{% if forloop.counter <= 3 %}{{ forloop.counter }}{% else %}other{% endif %}">
+        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.875rem;">{{ donor.get_full_name|default:donor.username }}</div>
+        <div style="font-size:.75rem;color:var(--muted);">{{ donor.donation_count }} donation{{ donor.donation_count|pluralize }}</div>
+      </div>
+      <div style="font-weight:800;color:var(--green);">{{ donor.total_kg_donated|floatformat:1 }} kg</div>
+    </div>
+    {% empty %}<div class="empty-state" style="padding:24px;"><div class="empty-state-icon">🍱</div><div class="empty-state-sub">No donations yet</div></div>{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">🚴 Top Volunteers</div><div class="card-subtitle">By deliveries completed</div></div>
+    {% for vol in top_volunteers %}
+    <div class="leaderboard-row">
+      <div class="rank-badge rank-{% if forloop.counter <= 3 %}{{ forloop.counter }}{% else %}other{% endif %}">
+        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.875rem;">{{ vol.user_profile.user.get_full_name|default:vol.user_profile.user.username }}</div>
+        <div style="font-size:.75rem;color:var(--muted);">{{ vol.area.name|default:"—" }} · ⭐ {{ vol.rating }}</div>
+      </div>
+      <div style="font-weight:800;color:var(--blue);">{{ vol.total_deliveries }} trips</div>
+    </div>
+    {% empty %}<div class="empty-state" style="padding:24px;"><div class="empty-state-icon">🚴</div><div class="empty-state-sub">No deliveries yet</div></div>{% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="card-title">🏢 Top NGOs</div><div class="card-subtitle">By people helped</div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+    {% for ngo in top_ngos %}
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;">
+      <div class="rank-badge rank-{% if forloop.counter <= 3 %}{{ forloop.counter }}{% else %}other{% endif %}" style="width:36px;height:36px;font-size:.9rem;">
+        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ngo.get_full_name|default:ngo.username }}</div>
+        <div style="font-size:.75rem;color:var(--muted);">{{ ngo.req_count }} requests</div>
+        <div style="font-size:.8rem;color:var(--purple);font-weight:700;">{{ ngo.people_fed|default:0 }} people helped</div>
+      </div>
+    </div>
+    {% empty %}<div style="color:var(--muted);text-align:center;padding:20px;grid-column:1/-1;">No NGO data yet</div>{% endfor %}
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+const weekly = {{ weekly_data|safe }};
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: weekly.map(d => d.date),
+    datasets: [
+      {label:'People Fed', data:weekly.map(d=>d.people), borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.1)', tension:.4, fill:true, yAxisID:'y'},
+      {label:'kg Distributed', data:weekly.map(d=>d.kg), borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,.08)', tension:.4, fill:true, yAxisID:'y1'},
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#cbd5e1',boxWidth:10,font:{size:11}}}},
+    scales:{
+      x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,45,66,.8)'}},
+      y:{type:'linear',display:true,position:'left',ticks:{color:'#10b981',font:{size:10}},grid:{color:'rgba(30,45,66,.8)'},beginAtZero:true},
+      y1:{type:'linear',display:true,position:'right',ticks:{color:'#3b82f6',font:{size:10}},grid:{drawOnChartArea:false},beginAtZero:true},
+    }
+  }
+});
+
+// Animate counters
+document.querySelectorAll('.counter-num').forEach(el => {
+  const target = parseInt(el.textContent) || 0;
+  if (target === 0) return;
+  let current = 0;
+  const step = Math.max(1, Math.floor(target / 60));
+  const timer = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = current.toLocaleString();
+    if (current >= target) clearInterval(timer);
+  }, 25);
+});
+</script>
+{% endblock %}

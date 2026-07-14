@@ -1,0 +1,61 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Manage Areas{% endblock %}
+{% block nav_areas %}active{% endblock %}
+{% block topbar_title %}📍 Service Areas Management{% endblock %}
+{% block content %}
+{% if success %}<div class="alert alert-green" style="margin-bottom:16px;"><span class="alert-icon">✅</span><div>{{ success }}</div></div>{% endif %}
+{% if error %}<div class="alert alert-red" style="margin-bottom:16px;"><span class="alert-icon">❌</span><div>{{ error }}</div></div>{% endif %}
+
+<!-- ADD NEW AREA -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><div class="card-title">➕ Add New Service Area</div></div>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add">
+    <div class="form-row cols-3">
+      <div class="form-group"><label>Area Name *</label><input type="text" name="name" class="form-control" placeholder="e.g. Kodambakkam" required></div>
+      <div class="form-group"><label>City *</label><input type="text" name="city" class="form-control" placeholder="e.g. Chennai" required></div>
+      <div class="form-group"><label>State</label><input type="text" name="state" class="form-control" value="Tamil Nadu"></div>
+    </div>
+    <div class="form-row cols-3">
+      <div class="form-group"><label>Pincode</label><input type="text" name="pincode" class="form-control" placeholder="600024"></div>
+      <div class="form-group"><label>Latitude (for map)</label><input type="number" name="latitude" class="form-control" placeholder="13.0569" step="0.0001"></div>
+      <div class="form-group"><label>Longitude (for map)</label><input type="number" name="longitude" class="form-control" placeholder="80.2425" step="0.0001"></div>
+    </div>
+    <div class="form-group"><label>Estimated Population Served</label><input type="number" name="population" class="form-control" placeholder="50000"></div>
+    <button type="submit" class="btn btn-green">📍 Add Area</button>
+  </form>
+</div>
+
+<!-- AREAS TABLE -->
+<div class="card">
+  <div class="card-header"><div class="card-title">📍 All Service Areas</div><span class="badge badge-green">{{ areas|length }} areas</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Area</th><th>City</th><th>Pincode</th><th>GPS</th><th>Population</th><th>Donations</th><th>Requests</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for area in areas %}
+      <tr>
+        <td style="color:var(--muted);">{{ forloop.counter }}</td>
+        <td style="font-weight:600;">{{ area.name }}</td>
+        <td>{{ area.city }}</td>
+        <td style="color:var(--muted);">{{ area.pincode }}</td>
+        <td>{% if area.latitude %}<span class="badge badge-green">✓ GPS</span>{% else %}<span class="badge badge-gray">No GPS</span>{% endif %}</td>
+        <td>{{ area.population_served|default:"—" }}</td>
+        <td style="color:var(--green);font-weight:700;">{{ area.donation_count }}</td>
+        <td style="color:var(--orange);font-weight:700;">{{ area.request_count }}</td>
+        <td>{% if area.is_active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-gray">Inactive</span>{% endif %}</td>
+        <td>
+          <form method="post" style="display:inline;">{% csrf_token %}
+            <input type="hidden" name="action" value="toggle">
+            <input type="hidden" name="area_id" value="{{ area.id }}">
+            <button type="submit" class="btn btn-outline btn-sm">{% if area.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:32px;">No areas yet</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

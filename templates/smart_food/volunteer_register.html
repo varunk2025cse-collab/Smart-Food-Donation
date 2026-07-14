@@ -1,0 +1,68 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Become a Volunteer{% endblock %}
+{% block nav_volreg %}active{% endblock %}
+{% block topbar_title %}🚴 Become a Volunteer{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+  {% if success %}<div class="alert alert-green" style="margin-bottom:16px;"><span class="alert-icon">✅</span><div>{{ success }} <a href="/volunteers/" style="color:var(--green);">View volunteers →</a></div></div>{% endif %}
+  {% if error %}<div class="alert alert-red" style="margin-bottom:16px;"><span class="alert-icon">❌</span><div>{{ error }}</div></div>{% endif %}
+
+  {% if not existing %}
+  <div style="background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(16,185,129,.1));border:1px solid rgba(245,158,11,.2);border-radius:14px;padding:24px;margin-bottom:20px;text-align:center;">
+    <div style="font-size:3rem;margin-bottom:10px;">🚴</div>
+    <div style="font-size:1.2rem;font-weight:800;margin-bottom:6px;">Join Our Volunteer Network</div>
+    <div style="color:var(--text2);font-size:.875rem;">Help pick up food from donors and deliver to people in need. Every trip you make feeds a family.</div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><div class="card-title">📝 Volunteer Registration</div></div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row cols-2">
+        <div class="form-group"><label>Your Area *</label>
+          <select name="area" class="form-control" required>
+            <option value="">-- Select your area --</option>
+            {% for area in areas %}<option value="{{ area.id }}">{{ area.name }}, {{ area.city }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Vehicle Type *</label>
+          <select name="vehicle_type" class="form-control" required>
+            <option value="bike">🏍️ Bike / Motorcycle</option>
+            <option value="cycle">🚲 Bicycle</option>
+            <option value="scooter">🛵 Scooter</option>
+            <option value="car">🚗 Car</option>
+            <option value="auto">🛺 Auto</option>
+            <option value="walk">🚶 Walk / No vehicle</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group"><label>Phone Number *</label><input type="text" name="phone" class="form-control" placeholder="+91 98765 43210" value="{{ user.profile.phone|default:'' }}" required></div>
+        <div class="form-group"><label>WhatsApp (for alerts)</label><input type="text" name="whatsapp" class="form-control" placeholder="+91 98765 43210" value="{{ user.profile.whatsapp|default:'' }}"></div>
+      </div>
+      <div class="alert alert-blue"><span class="alert-icon">ℹ️</span><div style="font-size:.85rem;">By registering, you commit to responding to delivery requests promptly. You will receive notifications when food needs delivery in your area.</div></div>
+      <button type="submit" class="btn btn-orange btn-full btn-lg">🚴 Register as Volunteer</button>
+    </form>
+  </div>
+
+  <div class="card" style="background:var(--green-glow);border-color:rgba(16,185,129,.2);">
+    <div style="font-size:.875rem;color:#6ee7b7;line-height:2;">
+      <strong style="display:block;color:var(--green);margin-bottom:8px;">🌟 What volunteers do:</strong>
+      🚴 Pick up food from donors in your area<br>
+      🏠 Deliver to NGOs and families in need<br>
+      ⭐ Build your rating with every delivery<br>
+      🏆 Appear on the leaderboard<br>
+      💚 Make a real difference in someone's life
+    </div>
+  </div>
+
+  {% else %}
+  <div class="card" style="text-align:center;padding:40px;">
+    <div style="font-size:3rem;margin-bottom:12px;">🚴</div>
+    <div style="font-size:1.2rem;font-weight:700;color:var(--green);">You are already a volunteer!</div>
+    <div style="color:var(--muted);margin:10px 0;">Thank you for being part of our mission.</div>
+    <a href="/volunteers/" class="btn btn-green" style="margin-top:8px;">View Volunteer Stats →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

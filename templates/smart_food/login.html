@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Login — Smart Food System</title>
+<style>
+:root{--bg:#0a0f1a;--surface:#111827;--surface2:#1a2235;--border:#1e2d42;--border2:#2a3a52;--green:#10b981;--green-dark:#059669;--green-glow:rgba(16,185,129,.15);--blue:#3b82f6;--red:#ef4444;--text:#f1f5f9;--text2:#cbd5e1;--muted:#64748b;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;}
+.left-panel{flex:1;background:linear-gradient(135deg,#0a1628 0%,#0d2137 50%,#0a1628 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px;position:relative;overflow:hidden;}
+.left-panel::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(16,185,129,.08) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);}
+.brand-hero{text-align:center;position:relative;z-index:1;}
+.brand-logo{font-size:5rem;margin-bottom:20px;filter:drop-shadow(0 0 30px rgba(16,185,129,.4));}
+.brand-name{font-size:2.2rem;font-weight:800;background:linear-gradient(135deg,var(--green),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.brand-tagline{color:var(--muted);font-size:1rem;margin-top:10px;max-width:320px;line-height:1.6;}
+.features{margin-top:40px;display:flex;flex-direction:column;gap:14px;text-align:left;width:100%;max-width:320px;}
+.feature{display:flex;align-items:center;gap:12px;color:var(--text2);font-size:.9rem;}
+.feature-icon{width:36px;height:36px;border-radius:8px;background:var(--green-glow);border:1px solid rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.right-panel{width:480px;display:flex;align-items:center;justify-content:center;padding:48px;}
+.login-box{width:100%;max-width:380px;}
+.login-title{font-size:1.6rem;font-weight:800;margin-bottom:6px;}
+.login-sub{color:var(--muted);font-size:.9rem;margin-bottom:32px;}
+.demo-box{background:var(--green-glow);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:14px 16px;margin-bottom:24px;font-size:.84rem;}
+.demo-box strong{color:var(--green);}
+.demo-row{display:flex;justify-content:space-between;margin-top:6px;color:var(--text2);}
+.form-group{margin-bottom:18px;}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--text2);margin-bottom:6px;}
+input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:11px 14px;color:var(--text);font-size:.9rem;outline:none;transition:.2s;}
+input:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-glow);}
+.btn{width:100%;background:var(--green);color:#fff;border:none;border-radius:8px;padding:13px;font-size:.95rem;font-weight:700;cursor:pointer;transition:.2s;margin-top:4px;}
+.btn:hover{background:var(--green-dark);transform:translateY(-1px);}
+.error-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:12px 14px;color:#fca5a5;font-size:.85rem;margin-bottom:18px;display:flex;gap:8px;align-items:center;}
+.footer-link{text-align:center;margin-top:20px;font-size:.85rem;color:var(--muted);}
+.footer-link a{color:var(--green);}
+@media(max-width:768px){.left-panel{display:none;}.right-panel{width:100%;}}
+</style>
+</head>
+<body>
+<div class="left-panel">
+  <div class="brand-hero">
+    <div class="brand-logo">🌾</div>
+    <div class="brand-name">SmartFood</div>
+    <div class="brand-tagline">Connecting food donors with people in need. Fighting hunger, reducing waste.</div>
+    <div class="features">
+      <div class="feature"><div class="feature-icon">⚡</div><div>Smart priority queue — most urgent requests first</div></div>
+      <div class="feature"><div class="feature-icon">🛡</div><div>AI-powered fraud detection system</div></div>
+      <div class="feature"><div class="feature-icon">🚴</div><div>Auto volunteer assignment algorithm</div></div>
+      <div class="feature"><div class="feature-icon">📊</div><div>Real-time analytics dashboard</div></div>
+    </div>
+  </div>
+</div>
+<div class="right-panel">
+  <div class="login-box">
+    <div class="login-title">Welcome back 👋</div>
+    <div class="login-sub">Sign in to manage food distribution</div>
+    <div class="demo-box">
+      <strong>🔑 Demo Credentials</strong>
+      <div class="demo-row"><span>Admin:</span><span><strong>admin</strong> / <strong>admin123456</strong></span></div>
+      <div class="demo-row"><span>Donor:</span><span>ravi_donor / pass123456</span></div>
+      <div class="demo-row"><span>NGO:</span><span>anbu_ngo / pass123456</span></div>
+    </div>
+    {% if error %}<div class="error-box">⚠️ {{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group"><label>Username</label><input type="text" name="username" placeholder="Enter your username" required autofocus></div>
+      <div class="form-group"><label>Password</label><input type="password" name="password" placeholder="Enter your password" required></div>
+      <button type="submit" class="btn">Sign In →</button>
+    </form>
+    <div class="footer-link">No account? <a href="/register/">Create one free</a></div>
+  </div>
+</div>
+</body>
+</html>

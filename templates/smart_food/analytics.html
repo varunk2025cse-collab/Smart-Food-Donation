@@ -1,0 +1,89 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Analytics — Smart Food System{% endblock %}
+{% block nav_analytics %}active{% endblock %}
+{% block topbar_title %}📈 Analytics & Reports{% endblock %}
+{% block topbar_actions %}<a href="/export/donations/" class="btn btn-outline btn-sm">⬇ Export Donations</a><a href="/export/requests/" class="btn btn-outline btn-sm">⬇ Export Requests</a>{% endblock %}
+{% block extra_head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card green"><div class="stat-icon">🍱</div><div class="stat-value">{{ stats.total_donations }}</div><div class="stat-label">Total Donations</div></div>
+  <div class="stat-card blue"><div class="stat-icon">🙏</div><div class="stat-value">{{ stats.total_requests }}</div><div class="stat-label">Total Requests</div></div>
+  <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value">{{ stats.completed_deliveries }}</div><div class="stat-label">Deliveries Done</div></div>
+  <div class="stat-card purple"><div class="stat-icon">👥</div><div class="stat-value">{{ stats.total_people_fed }}</div><div class="stat-label">People Fed</div></div>
+  <div class="stat-card orange"><div class="stat-icon">⚖️</div><div class="stat-value">{{ stats.total_kg_distributed }}kg</div><div class="stat-label">Food Distributed</div></div>
+  <div class="stat-card orange"><div class="stat-icon">📊</div><div class="stat-value">{{ stats.success_rate }}%</div><div class="stat-label">Success Rate</div></div>
+  <div class="stat-card red"><div class="stat-icon">🛡</div><div class="stat-value">{{ stats.fraud_detected }}</div><div class="stat-label">Fraud Detected</div></div>
+  <div class="stat-card blue"><div class="stat-icon">⏱</div><div class="stat-value">{{ stats.avg_delivery_minutes }}</div><div class="stat-label">Avg Delivery (min)</div></div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">📈 7-Day Trend</div></div>
+    <div style="position:relative;height:260px;"><canvas id="trendChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">🏢 Requests by Category</div></div>
+    <div style="position:relative;height:260px;"><canvas id="catChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">📍 Top Areas by Requests</div></div>
+    {% for a in area_data %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:.875rem;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span style="font-weight:600;">{{ a.area__name }}</span>
+        <span style="color:var(--orange);">{{ a.requests }} requests · {{ a.people|default:0 }} people</span>
+      </div>
+      <div style="height:4px;background:var(--surface2);border-radius:2px;">
+        <div style="height:100%;border-radius:2px;background:var(--blue);width:{% widthratio a.requests 20 100 %}%"></div>
+      </div>
+    </div>
+    {% empty %}<div style="color:var(--muted);text-align:center;padding:20px;">No data yet</div>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">📅 Daily History</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Donations</th><th>Requests</th><th>Done</th><th>People</th><th>Rate</th></tr></thead>
+        <tbody>
+        {% for a in daily_analytics %}
+        <tr>
+          <td style="font-size:.78rem;">{{ a.date }}</td>
+          <td>{{ a.total_donations }}</td>
+          <td>{{ a.total_requests }}</td>
+          <td style="color:var(--green);font-weight:700;">{{ a.completed_requests }}</td>
+          <td style="color:var(--purple);">{{ a.people_fed }}</td>
+          <td><span class="badge {% if a.success_rate >= 70 %}badge-green{% elif a.success_rate >= 40 %}badge-orange{% else %}badge-red{% endif %}">{{ a.success_rate }}%</span></td>
+        </tr>
+        {% empty %}<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No data yet</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const weekly = {{ weekly_data|safe }};
+const cats = {{ category_data|safe }};
+new Chart(document.getElementById('trendChart'),{type:'bar',data:{
+  labels:weekly.map(d=>d.date),
+  datasets:[
+    {label:'Donations',data:weekly.map(d=>d.donations),backgroundColor:'rgba(16,185,129,.7)'},
+    {label:'Requests',data:weekly.map(d=>d.requests),backgroundColor:'rgba(59,130,246,.7)'},
+    {label:'Delivered',data:weekly.map(d=>d.delivered),backgroundColor:'rgba(139,92,246,.7)'},
+    {label:'People Fed',data:weekly.map(d=>d.people_fed),backgroundColor:'rgba(245,158,11,.7)'},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#cbd5e1',boxWidth:10,font:{size:10}}}},
+  scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,45,66,.8)'}},y:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,45,66,.8)'},beginAtZero:true}}}});
+
+const catColors=['#10b981','#3b82f6','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#f97316'];
+const catLabels={orphanage:'Orphanage',old_age:'Old Age Home',shelter:'Shelter',flood_relief:'Flood Relief',daily_poor:'Poor Families',migrant:'Migrant Workers',hospital:'Hospital',other:'Other'};
+new Chart(document.getElementById('catChart'),{type:'doughnut',data:{
+  labels:cats.map(c=>catLabels[c.category]||c.category),
+  datasets:[{data:cats.map(c=>c.count),backgroundColor:catColors,borderColor:'#111827',borderWidth:3}]
+},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',boxWidth:10,font:{size:11}},position:'right'}},cutout:'60%'}});
+</script>
+{% endblock %}

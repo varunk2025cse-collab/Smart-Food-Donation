@@ -1,0 +1,177 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Dashboard — Smart Food System{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block topbar_title %}📊 Live Dashboard{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;}
+.log-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);}
+.log-item:last-child{border-bottom:none;}
+.log-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;}
+.log-dot.success{background:var(--green);} .log-dot.info{background:var(--blue);}
+.log-dot.warning{background:var(--orange);} .log-dot.error,.log-dot.fraud{background:var(--red);}
+.log-dot.urgent{background:#f97316;}
+.log-text{flex:1;font-size:.84rem;color:var(--text2);}
+.log-time{font-size:.72rem;color:var(--muted);white-space:nowrap;}
+.chart-wrap{position:relative;height:230px;}
+.vol-stat{text-align:center;padding:16px;}
+.vol-stat-val{font-size:2.2rem;font-weight:800;}
+.vol-stat-label{font-size:.75rem;color:var(--muted);margin-top:4px;}
+.priority-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.priority-row:last-child{border-bottom:none;}
+.priority-info{flex:1;min-width:0;}
+.priority-name{font-size:.875rem;font-weight:600;}
+.priority-meta{font-size:.75rem;color:var(--muted);margin-top:2px;}
+.priority-score{font-size:1.1rem;font-weight:800;color:var(--orange);min-width:40px;text-align:right;}
+.score-bar{height:4px;background:var(--surface2);border-radius:2px;margin-top:6px;}
+.score-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--green),var(--orange));}
+.donation-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.donation-row:last-child{border-bottom:none;}
+.donation-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;background:var(--green-glow);}
+.activity-feed{max-height:320px;overflow-y:auto;}
+.impact-banner{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(59,130,246,.1));border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:18px 24px;margin-bottom:24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;}
+.impact-item{text-align:center;}
+.impact-val{font-size:1.8rem;font-weight:800;color:var(--green);}
+.impact-label{font-size:.72rem;color:var(--muted);margin-top:2px;}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- IMPACT BANNER -->
+<div class="impact-banner">
+  <div style="font-size:2rem;">🌾</div>
+  <div style="flex:1;">
+    <div style="font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">Our Impact So Far</div>
+    <div style="font-size:.875rem;color:var(--text2);">Together we are reducing hunger and food waste across India.</div>
+  </div>
+  <div class="impact-item"><div class="impact-val">{{ stats.total_people_fed }}</div><div class="impact-label">👥 People Fed</div></div>
+  <div class="impact-item"><div class="impact-val">{{ stats.total_kg_distributed }}</div><div class="impact-label">⚖️ kg Distributed</div></div>
+  <div class="impact-item"><div class="impact-val">{{ stats.waste_prevented_kg }}</div><div class="impact-label">♻️ kg Waste Saved</div></div>
+  <div class="impact-item"><div class="impact-val">{{ stats.success_rate }}%</div><div class="impact-label">✅ Success Rate</div></div>
+</div>
+
+<!-- QUICK ACTIONS -->
+<div class="quick-actions">
+  <button class="btn btn-green" onclick="apiPost('/api/process-queue/')">⚡ Process Queue</button>
+  <button class="btn btn-orange" onclick="apiPost('/api/fraud-detection/')">🛡 Fraud Scan</button>
+  <button class="btn btn-blue" onclick="apiPost('/api/check-urgency/')">🔔 Check Urgency</button>
+  <a href="/manage/" class="btn btn-purple">🚚 Manage Distributions</a>
+  <a href="/ngo/" class="btn btn-outline">🏢 NGO Portal</a>
+  <a href="/map/" class="btn btn-outline">🗺️ Food Map</a>
+  <a href="/export/donations/" class="btn btn-outline">⬇ Export CSV</a>
+</div>
+
+<!-- STAT CARDS -->
+<div class="stat-grid">
+  <div class="stat-card green"><div class="stat-icon">🍱</div><div class="stat-value">{{ stats.total_donations }}</div><div class="stat-label">Total Donations</div><div class="stat-change up">↑ {{ stats.today_donations }} today</div></div>
+  <div class="stat-card blue"><div class="stat-icon">🙏</div><div class="stat-value">{{ stats.total_requests }}</div><div class="stat-label">Food Requests</div><div class="stat-change {% if stats.pending_requests > 0 %}down{% else %}up{% endif %}">{{ stats.pending_requests }} pending</div></div>
+  <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value">{{ stats.completed_deliveries }}</div><div class="stat-label">Deliveries Done</div><div class="stat-change up">{{ stats.success_rate }}% success rate</div></div>
+  <div class="stat-card orange"><div class="stat-icon">⚖️</div><div class="stat-value">{{ stats.waste_prevented_kg }}</div><div class="stat-label">kg Food Saved</div><div class="stat-change up">↑ Waste prevented</div></div>
+  <div class="stat-card purple"><div class="stat-icon">🚴</div><div class="stat-value">{{ stats.volunteers_online }}</div><div class="stat-label">Volunteers Online</div><div class="stat-change up">{{ stats.avg_delivery_minutes|floatformat:0 }} min avg</div></div>
+  <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-value">{{ stats.urgent_donations }}</div><div class="stat-label">Urgent Donations</div><div class="stat-change down">Expiring soon!</div></div>
+</div>
+
+<!-- CHARTS -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">📈 7-Day Activity</div><div class="card-subtitle">Donations, requests & deliveries</div></div><span class="badge badge-green">Live</span></div>
+    <div class="chart-wrap"><canvas id="weeklyChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">🍱 Food Type Breakdown</div></div></div>
+    <div class="chart-wrap"><canvas id="foodChart"></canvas></div>
+  </div>
+</div>
+
+<!-- PRIORITY QUEUE + VOLUNTEER STATUS -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">🔥 Priority Queue</div><div class="card-subtitle">Highest priority first</div></div><a href="/manage/" class="btn btn-orange btn-sm">Assign →</a></div>
+    <div class="activity-feed">
+      {% for req in priority_requests %}
+      <div class="priority-row">
+        <div style="font-size:1.3rem;">{% if req.hunger_level == 'high' or req.hunger_level == 'critical' %}🔴{% elif req.hunger_level == 'medium' %}🟠{% else %}🟢{% endif %}</div>
+        <div class="priority-info">
+          <div class="priority-name">{{ req.requester.get_full_name|default:req.requester.username }} — {{ req.area.name }}</div>
+          <div class="priority-meta">👥 {{ req.people_count }} people · {{ req.get_hunger_level_display }} · {{ req.created_at|timesince }} ago</div>
+          <div class="score-bar"><div class="score-fill" style="width:min(100%,{{ req.priority_score|floatformat:0 }}%)"></div></div>
+        </div>
+        <div class="priority-score">{{ req.priority_score|floatformat:0 }}</div>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="padding:24px;"><div class="empty-state-icon">✅</div><div class="empty-state-sub">No pending requests</div></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">🚴 Volunteer Status</div></div><a href="/volunteers/" class="btn btn-outline btn-sm">View All</a></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border);margin-bottom:16px;">
+      <div class="vol-stat"><div class="vol-stat-val" style="color:var(--green);">{{ vol_available }}</div><div class="vol-stat-label">🟢 Available</div></div>
+      <div class="vol-stat" style="border-left:1px solid var(--border);border-right:1px solid var(--border);"><div class="vol-stat-val" style="color:var(--orange);">{{ vol_busy }}</div><div class="vol-stat-label">🟠 Busy</div></div>
+      <div class="vol-stat"><div class="vol-stat-val" style="color:var(--muted);">{{ vol_offline }}</div><div class="vol-stat-label">⚫ Offline</div></div>
+    </div>
+    <div style="font-size:.85rem;font-weight:700;margin-bottom:10px;color:var(--text2);">🚚 Active Assignments</div>
+    {% for a in active_assignments %}
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.84rem;">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div>
+      <div style="flex:1;"><div style="font-weight:600;">{{ a.volunteer.user_profile.user.get_full_name|default:a.volunteer.user_profile.user.username }}</div><div style="color:var(--muted);font-size:.75rem;">→ {{ a.food_request.area.name }} · {{ a.estimated_minutes }} min ETA</div></div>
+      <span class="badge badge-blue">{{ a.get_status_display }}</span>
+    </div>
+    {% empty %}
+    <div style="color:var(--muted);font-size:.84rem;text-align:center;padding:16px 0;">No active deliveries</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- RECENT DATA + LOGS -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">📦 Available Donations</div></div><a href="/donations/" class="btn btn-outline btn-sm">View All</a></div>
+    {% for d in recent_donations %}
+    <div class="donation-row">
+      <div class="donation-icon">{% if d.food_type == 'cooked' %}🍛{% elif d.food_type == 'raw' %}🌾{% elif d.food_type == 'fruits' %}🍎{% elif d.food_type == 'dairy' %}🥛{% elif d.food_type == 'bakery' %}🍞{% elif d.food_type == 'grains' %}🌾{% else %}📦{% endif %}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:.875rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ d.get_food_type_display }} · {{ d.quantity_kg }}kg</div>
+        <div style="font-size:.75rem;color:var(--muted);">📍 {{ d.pickup_area.name }} · by {{ d.donor.get_full_name|default:d.donor.username }}</div>
+      </div>
+      {% if d.is_urgent %}<span class="badge badge-red">🔴 Urgent</span>{% else %}<span class="badge badge-green">Available</span>{% endif %}
+    </div>
+    {% empty %}
+    <div class="empty-state" style="padding:24px;"><div class="empty-state-icon">🍱</div><div class="empty-state-sub">No donations yet. <a href="/donate/" style="color:var(--green);">Add one →</a></div></div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">📝 System Activity</div></div><span class="badge badge-green">Live</span></div>
+    <div class="activity-feed">
+      {% for log in recent_logs %}
+      <div class="log-item"><div class="log-dot {{ log.log_type }}"></div><div class="log-text">{{ log.message }}</div><div class="log-time">{{ log.created_at|timesince }} ago</div></div>
+      {% empty %}<div style="color:var(--muted);text-align:center;padding:20px;">No activity yet</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const weekly = {{ weekly_data|safe }};
+const foodTypes = {{ food_type_data|safe }};
+const C = Chart.defaults; C.color = '#64748b';
+new Chart(document.getElementById('weeklyChart'),{type:'line',data:{
+  labels:weekly.map(d=>d.date),
+  datasets:[
+    {label:'Donations',data:weekly.map(d=>d.donations),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.08)',tension:.4,fill:true,pointRadius:3},
+    {label:'Requests',data:weekly.map(d=>d.requests),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.08)',tension:.4,fill:true,pointRadius:3},
+    {label:'Delivered',data:weekly.map(d=>d.delivered),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,.08)',tension:.4,fill:true,pointRadius:3},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#cbd5e1',boxWidth:10,font:{size:11}}}},
+  scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,45,66,.8)'}},y:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,45,66,.8)'},beginAtZero:true}}}});
+
+const typeColors=['#10b981','#3b82f6','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#f97316'];
+new Chart(document.getElementById('foodChart'),{type:'doughnut',data:{
+  labels:foodTypes.map(f=>f.food_type.charAt(0).toUpperCase()+f.food_type.slice(1)),
+  datasets:[{data:foodTypes.map(f=>f.count),backgroundColor:typeColors,borderColor:'#111827',borderWidth:3}]
+},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',boxWidth:10,font:{size:11}},position:'right'}},cutout:'65%'}});
+
+setTimeout(()=>location.reload(), 60000);
+</script>
+{% endblock %}

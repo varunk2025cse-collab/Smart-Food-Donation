@@ -1,0 +1,77 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Search — {{ query }}{% endblock %}
+{% block topbar_title %}🔍 Search Results{% endblock %}
+{% block content %}
+<div style="max-width:860px;margin:0 auto;">
+  <form method="get" style="margin-bottom:24px;">
+    <div style="display:flex;gap:10px;">
+      <input name="q" value="{{ query }}" placeholder="Search donations, requests, areas, community posts..." class="form-control" style="flex:1;font-size:1rem;padding:12px 16px;" autofocus>
+      <button type="submit" class="btn btn-green btn-lg">🔍 Search</button>
+    </div>
+  </form>
+
+  {% if query %}
+  <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px;">Found <strong style="color:var(--text);">{{ total_results }}</strong> results for "<strong style="color:var(--green);">{{ query }}</strong>"</div>
+
+  {% if results.donations %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><div class="card-title">🍱 Food Donations ({{ results.donations|length }})</div></div>
+    {% for d in results.donations %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:.875rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-weight:600;">{{ d.get_food_type_display }} — {{ d.quantity_kg }}kg</div><div style="color:var(--muted);font-size:.75rem;">{{ d.pickup_area.name }} · by {{ d.donor.get_full_name|default:d.donor.username }} · {{ d.created_at|timesince }} ago</div></div>
+        <span class="badge {% if d.status == 'available' %}badge-green{% elif d.status == 'delivered' %}badge-blue{% else %}badge-gray{% endif %}">{{ d.get_status_display }}</span>
+      </div>
+      {% if d.description %}<div style="color:var(--text2);font-size:.78rem;margin-top:4px;">{{ d.description|truncatechars:120 }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if results.requests %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><div class="card-title">🙏 Food Requests ({{ results.requests|length }})</div></div>
+    {% for r in results.requests %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:.875rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-weight:600;">{{ r.people_count }} people · {{ r.area.name }}</div><div style="color:var(--muted);font-size:.75rem;">{{ r.get_hunger_level_display }} hunger · by {{ r.requester.username }} · {{ r.created_at|timesince }} ago</div></div>
+        <span class="badge {% if r.status == 'delivered' %}badge-green{% elif r.status == 'pending' %}badge-orange{% else %}badge-blue{% endif %}">{{ r.get_status_display }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if results.areas %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><div class="card-title">📍 Areas ({{ results.areas|length }})</div></div>
+    {% for a in results.areas %}
+    <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:.875rem;">
+      <span style="font-weight:600;">{{ a.name }}, {{ a.city }}</span> <span style="color:var(--muted);">— {{ a.pincode }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if results.posts %}
+  <div class="card">
+    <div class="card-header"><div class="card-title">💬 Community Posts ({{ results.posts|length }})</div></div>
+    {% for p in results.posts %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:.875rem;">
+      <div style="font-weight:600;">{{ p.title }}</div>
+      <div style="color:var(--muted);font-size:.75rem;">by {{ p.author.username }} · {{ p.created_at|timesince }} ago</div>
+      <div style="color:var(--text2);font-size:.78rem;margin-top:4px;">{{ p.content|truncatechars:100 }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if total_results == 0 %}
+  <div class="empty-state card"><div class="empty-state-icon">🔍</div><div class="empty-state-title">No results found</div><div class="empty-state-sub">Try different keywords or browse the <a href="/" style="color:var(--green);">dashboard</a></div></div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">Search anything</div><div class="empty-state-sub">Donations, requests, areas, community posts...</div></div>
+  {% endif %}
+</div>
+{% endblock %}

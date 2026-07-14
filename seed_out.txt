@@ -1,0 +1,80 @@
+Clearing old data (Keeping Superusers)...
+Traceback (most recent call last):
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: smart_food_volunteerassignment
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\manage.py", line 22, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\manage.py", line 18, in main
+    execute_from_command_line(sys.argv)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\core\management\__init__.py", line 442, in execute_from_command_line
+    utility.execute()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\core\management\__init__.py", line 436, in execute
+    self.fetch_command(subcommand).run_from_argv(self.argv)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\core\management\base.py", line 412, in run_from_argv
+    self.execute(*args, **cmd_options)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\core\management\base.py", line 458, in execute
+    output = self.handle(*args, **options)
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\smart_food\management\commands\seed_tamilnadu.py", line 21, in handle
+    VolunteerAssignment.objects.all().delete()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\models\query.py", line 1149, in delete
+    collector.collect(del_query)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\models\deletion.py", line 284, in collect
+    new_objs = self.add(
+        objs, source, nullable, reverse_dependency=reverse_dependency
+    )
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\models\deletion.py", line 126, in add
+    if not objs:
+           ^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\models\query.py", line 414, in __bool__
+    self._fetch_all()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\models\query.py", line 1886, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\models\query.py", line 93, in __iter__
+    results = compiler.execute_sql(
+        chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size
+    )
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\models\sql\compiler.py", line 1562, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\utils.py", line 102, in execute
+    return super().execute(sql, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\utils.py", line 67, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\utils.py", line 80, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\utils.py", line 84, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\lenovo\Downloads\SMARTFOOD_COMPLETE_FINAL\smart_food_system\.venv\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: no such table: smart_food_volunteerassignment

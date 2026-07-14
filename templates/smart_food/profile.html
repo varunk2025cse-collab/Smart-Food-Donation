@@ -1,0 +1,93 @@
+{% extends "smart_food/base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block nav_profile %}active{% endblock %}
+{% block topbar_title %}👤 My Profile{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <!-- PROFILE INFO -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div style="text-align:center;padding:16px 0 20px;border-bottom:1px solid var(--border);margin-bottom:18px;">
+        <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:900;margin:0 auto 12px;">{{ user.username|first|upper }}</div>
+        <div style="font-size:1.2rem;font-weight:800;">{{ user.get_full_name|default:user.username }}</div>
+        <div style="margin-top:4px;">
+          {% if profile %}<span class="badge {% if profile.role == 'donor' %}badge-blue{% elif profile.role == 'ngo' %}badge-green{% elif profile.role == 'volunteer' %}badge-orange{% else %}badge-red{% endif %}">{{ profile.get_role_display }}</span>{% endif %}
+          {% if profile and profile.is_flagged %}<span class="badge badge-red" style="margin-left:6px;">⚠️ Flagged</span>{% endif %}
+        </div>
+        <div style="color:var(--muted);font-size:.8rem;margin-top:8px;">Member since {{ user.date_joined|date:"M Y" }}</div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;">
+        <div style="text-align:center;padding:12px;background:var(--surface2);border-radius:8px;">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--green);">{{ stats.donations_count }}</div>
+          <div style="font-size:.72rem;color:var(--muted);">Donations Made</div>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--surface2);border-radius:8px;">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--orange);">{{ stats.total_donated|floatformat:1 }}kg</div>
+          <div style="font-size:.72rem;color:var(--muted);">Food Donated</div>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--surface2);border-radius:8px;">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--blue);">{{ stats.requests_count }}</div>
+          <div style="font-size:.72rem;color:var(--muted);">Requests Made</div>
+        </div>
+        <div style="text-align:center;padding:12px;background:var(--surface2);border-radius:8px;">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--purple);">{{ stats.people_helped }}</div>
+          <div style="font-size:.72rem;color:var(--muted);">People Helped</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDIT PROFILE -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">✏️ Edit Profile</div></div>
+      <form method="post" action="/profile/edit/">
+        {% csrf_token %}
+        <div class="form-row cols-2">
+          <div class="form-group"><label>First Name</label><input type="text" name="first_name" class="form-control" value="{{ user.first_name }}"></div>
+          <div class="form-group"><label>Last Name</label><input type="text" name="last_name" class="form-control" value="{{ user.last_name }}"></div>
+        </div>
+        <div class="form-group"><label>Email</label><input type="email" name="email" class="form-control" value="{{ user.email }}"></div>
+        <div class="form-row cols-2">
+          <div class="form-group"><label>Phone</label><input type="text" name="phone" class="form-control" value="{{ profile.phone|default:'' }}"></div>
+          <div class="form-group"><label>WhatsApp</label><input type="text" name="whatsapp" class="form-control" value="{{ profile.whatsapp|default:'' }}"></div>
+        </div>
+        <button type="submit" class="btn btn-green">💾 Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ACTIVITY -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><div class="card-title">🍱 My Recent Donations</div><a href="/donations/" class="btn btn-outline btn-sm">View All</a></div>
+      {% for d in my_donations %}
+      <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:.84rem;">
+        <div style="display:flex;justify-content:space-between;"><span style="font-weight:600;">{{ d.get_food_type_display }} — {{ d.quantity_kg }}kg</span><span class="badge {% if d.status == 'delivered' %}badge-green{% elif d.status == 'available' %}badge-blue{% else %}badge-gray{% endif %}">{{ d.get_status_display }}</span></div>
+        <div style="color:var(--muted);font-size:.72rem;">{{ d.pickup_area.name }} · {{ d.created_at|timesince }} ago</div>
+      </div>
+      {% empty %}<div style="color:var(--muted);text-align:center;padding:16px;font-size:.85rem;">No donations yet. <a href="/donate/" style="color:var(--green);">Donate now →</a></div>{% endfor %}
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><div class="card-title">🙏 My Recent Requests</div><a href="/requests/" class="btn btn-outline btn-sm">View All</a></div>
+      {% for r in my_requests %}
+      <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:.84rem;">
+        <div style="display:flex;justify-content:space-between;"><span style="font-weight:600;">{{ r.people_count }} people · {{ r.area.name }}</span><span class="badge {% if r.status == 'delivered' %}badge-green{% elif r.status == 'pending' %}badge-orange{% else %}badge-blue{% endif %}">{{ r.get_status_display }}</span></div>
+        <div style="color:var(--muted);font-size:.72rem;">{{ r.get_hunger_level_display }} hunger · {{ r.created_at|timesince }} ago</div>
+      </div>
+      {% empty %}<div style="color:var(--muted);text-align:center;padding:16px;font-size:.85rem;">No requests yet.</div>{% endfor %}
+    </div>
+
+    {% if my_assignments %}
+    <div class="card">
+      <div class="card-header"><div class="card-title">🚴 My Deliveries</div></div>
+      {% for a in my_assignments %}
+      <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:.84rem;">
+        <div style="display:flex;justify-content:space-between;"><span style="font-weight:600;">Request #{{ a.food_request.id }} → {{ a.food_request.area.name }}</span><span class="badge {% if a.status == 'delivered' %}badge-green{% else %}badge-blue{% endif %}">{{ a.get_status_display }}</span></div>
+        <div style="color:var(--muted);font-size:.72rem;">{{ a.food_request.people_count }} people · {{ a.assigned_at|timesince }} ago</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

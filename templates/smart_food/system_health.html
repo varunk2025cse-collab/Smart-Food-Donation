@@ -1,0 +1,67 @@
+{% extends "smart_food/base.html" %}
+{% block title %}System Health{% endblock %}
+{% block nav_health %}active{% endblock %}
+{% block topbar_title %}💊 System Health Dashboard{% endblock %}
+{% block content %}
+
+<!-- OVERALL STATUS -->
+<div style="background:{% if healthy %}rgba(16,185,129,.15){% else %}rgba(245,158,11,.15){% endif %};border:1px solid {% if healthy %}rgba(16,185,129,.3){% else %}rgba(245,158,11,.3){% endif %};border-radius:14px;padding:20px 24px;margin-bottom:24px;display:flex;align-items:center;gap:16px;">
+  <div style="font-size:3rem;">{% if healthy %}✅{% else %}⚠️{% endif %}</div>
+  <div>
+    <div style="font-size:1.2rem;font-weight:800;color:{% if healthy %}var(--green){% else %}var(--orange){% endif %};">
+      System Status: {% if healthy %}HEALTHY{% else %}NEEDS ATTENTION{% endif %}
+    </div>
+    <div style="color:var(--text2);font-size:.875rem;margin-top:4px;">Last checked: {% now "N j, Y, P" %}</div>
+  </div>
+</div>
+
+<!-- HEALTH CHECKS -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">🔍 Health Checks</div></div>
+    {% for check in health_checks %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:.875rem;">
+      <div style="font-size:1.2rem;">{% if check.ok %}✅{% elif check.severity == 'warning' %}⚠️{% else %}❌{% endif %}</div>
+      <div style="flex:1;">{{ check.name }}</div>
+      <span class="badge {% if check.ok %}badge-green{% elif check.severity == 'warning' %}badge-orange{% else %}badge-red{% endif %}">
+        {% if check.ok %}Pass{% elif check.severity == 'warning' %}Warning{% else %}Fail{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">📊 Database Records</div></div>
+    {% for key, count in db_counts.items %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.875rem;">
+      <span style="color:var(--text2);">{{ key|title|cut:"_" }}</span>
+      <span style="font-weight:700;color:var(--green);">{{ count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- LIVE STATS OVERVIEW -->
+<div class="stat-grid" style="margin-bottom:20px;">
+  <div class="stat-card green"><div class="stat-icon">🍱</div><div class="stat-value">{{ stats.total_donations }}</div><div class="stat-label">Total Donations</div></div>
+  <div class="stat-card blue"><div class="stat-icon">🙏</div><div class="stat-value">{{ stats.total_requests }}</div><div class="stat-label">Total Requests</div></div>
+  <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value">{{ stats.completed_deliveries }}</div><div class="stat-label">Completed</div></div>
+  <div class="stat-card orange"><div class="stat-icon">👥</div><div class="stat-value">{{ stats.total_people_fed }}</div><div class="stat-label">People Fed</div></div>
+  <div class="stat-card red"><div class="stat-icon">🛡</div><div class="stat-value">{{ stats.fraud_detected }}</div><div class="stat-label">Fraud Detected</div></div>
+  <div class="stat-card purple"><div class="stat-icon">🚴</div><div class="stat-value">{{ stats.volunteers_online }}</div><div class="stat-label">Volunteers Online</div></div>
+</div>
+
+<!-- RECENT ERRORS -->
+<div class="card">
+  <div class="card-header"><div class="card-title">🔴 Recent Errors & Fraud Logs</div></div>
+  {% for log in recent_errors %}
+  <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:.84rem;display:flex;gap:12px;">
+    <span class="badge {% if log.log_type == 'error' %}badge-red{% else %}badge-purple{% endif %}">{{ log.get_log_type_display }}</span>
+    <span style="flex:1;color:var(--text2);">{{ log.message }}</span>
+    <span style="color:var(--muted);font-size:.75rem;white-space:nowrap;">{{ log.created_at|timesince }} ago</span>
+  </div>
+  {% empty %}
+  <div class="empty-state" style="padding:24px;"><div class="empty-state-icon">✅</div><div class="empty-state-sub">No errors logged</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+SystemCheckError: System check identified some issues:
+
+ERRORS:
+<class 'smart_food.admin.FoodBankInventoryAdmin'>: (admin.E122) The value of 'list_editable[0]' refers to 'quantity', which is not contained in 'list_display'.
+smart_food.UserProfile.profile_photo: (fields.E210) Cannot use ImageField because Pillow is not installed.
+	HINT: Get Pillow at https://pypi.org/project/Pillow/ or run command "python -m pip install Pillow".
+
+System check identified 2 issues (0 silenced).

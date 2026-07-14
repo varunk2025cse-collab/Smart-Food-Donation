@@ -1,0 +1,59 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Food Waste Report{% endblock %}
+{% block nav_waste %}active{% endblock %}
+{% block topbar_title %}♻️ Food Waste Report{% endblock %}
+{% block content %}
+{% if success %}<div class="alert alert-green" style="margin-bottom:16px;"><span class="alert-icon">✅</span><div>{{ success }}</div></div>{% endif %}
+{% if error %}<div class="alert alert-red" style="margin-bottom:16px;"><span class="alert-icon">❌</span><div>{{ error }}</div></div>{% endif %}
+
+<div class="grid-2">
+  <div>
+    <div class="alert alert-orange" style="margin-bottom:16px;">
+      <span class="alert-icon">♻️</span>
+      <div style="font-size:.875rem;"><strong>Why report waste?</strong> Data helps us prevent future waste, better match donations with requests, and identify problem areas. Every report makes our system smarter.</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📝 Report Food Waste Incident</div></div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row cols-2">
+          <div class="form-group"><label>Area *</label>
+            <select name="area" class="form-control" required>
+              <option value="">-- Select --</option>
+              {% for area in areas %}<option value="{{ area.id }}">{{ area.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group"><label>Food Type *</label>
+            <select name="food_type" class="form-control" required>
+              <option value="cooked">🍛 Cooked Food</option><option value="raw">🌾 Raw</option>
+              <option value="packaged">📦 Packaged</option><option value="fruits">🍎 Fruits</option>
+              <option value="dairy">🥛 Dairy</option><option value="bakery">🍞 Bakery</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Amount Wasted (kg) *</label><input type="number" name="waste_kg" class="form-control" placeholder="e.g. 5.0" step="0.1" min="0.1" required></div>
+        <div class="form-group"><label>Why was it wasted? *</label><textarea name="reason" class="form-control" rows="3" placeholder="e.g. No volunteers available, expired before pickup, donor couldn't wait..." required></textarea></div>
+        <div class="form-group"><label>How can we prevent this? (optional)</label><textarea name="prevention_suggestion" class="form-control" rows="2" placeholder="Your suggestion to avoid this waste in future..."></textarea></div>
+        <button type="submit" class="btn btn-orange btn-full">📝 Submit Waste Report</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">📊 Waste Reports</div></div>
+      <div style="text-align:right;"><div style="font-size:1.5rem;font-weight:800;color:var(--red);">{{ total_waste }}kg</div><div style="font-size:.72rem;color:var(--muted);">Total reported waste</div></div>
+    </div>
+    {% for r in reports %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:.84rem;">
+      <div style="display:flex;justify-content:space-between;">
+        <span style="font-weight:600;color:var(--red);">{{ r.waste_kg }}kg wasted</span>
+        <span style="color:var(--muted);">{{ r.created_at|timesince }} ago</span>
+      </div>
+      <div style="color:var(--muted);margin-top:2px;">{{ r.get_food_type_display }} · {{ r.area.name }}</div>
+      <div style="font-size:.78rem;color:var(--text2);margin-top:4px;">{{ r.reason|truncatechars:100 }}</div>
+    </div>
+    {% empty %}<div class="empty-state" style="padding:32px;"><div class="empty-state-icon">♻️</div><div class="empty-state-sub">No waste reports yet</div></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

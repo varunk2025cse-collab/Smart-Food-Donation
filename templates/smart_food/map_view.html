@@ -1,0 +1,300 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Food Map — Smart Food System{% endblock %}
+{% block nav_map %}active{% endblock %}
+{% block topbar_title %}🗺️ Live Food Distribution Map{% endblock %}
+{% block topbar_actions %}
+  <button class="btn btn-green btn-sm" onclick="refreshMap()">🔄 Refresh</button>
+  <a href="/donate/" class="btn btn-outline btn-sm">➕ Add Donation</a>
+{% endblock %}
+
+{% block extra_head %}
+<!-- Leaflet.js - FREE map, no API key needed! -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+#map { height: 560px; border-radius: 12px; border: 1px solid var(--border); z-index: 1; }
+.map-controls { display:flex; gap:12px; margin-bottom:14px; flex-wrap:wrap; align-items:center; }
+.map-legend { display:flex; gap:16px; flex-wrap:wrap; }
+.legend-item { display:flex; align-items:center; gap:7px; font-size:.82rem; color:var(--text2); }
+.legend-dot { width:14px; height:14px; border-radius:50%; flex-shrink:0; }
+.map-stat-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+.map-stat { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+.map-stat-val { font-size:1.6rem; font-weight:800; }
+.map-stat-label { font-size:.72rem; color:var(--muted); margin-top:3px; }
+.filter-btn { padding:6px 14px; border-radius:20px; border:1px solid var(--border2); background:transparent; color:var(--text2); font-size:.8rem; cursor:pointer; transition:.2s; }
+.filter-btn.active { background:var(--green); color:#fff; border-color:var(--green); }
+.leaflet-popup-content-wrapper { background:#111827 !important; color:#f1f5f9 !important; border:1px solid #1e2d42 !important; border-radius:10px !important; }
+.leaflet-popup-tip { background:#111827 !important; }
+.leaflet-popup-content { margin:10px 14px !important; font-family:'Segoe UI',sans-serif; }
+.popup-title { font-weight:700; font-size:.95rem; margin-bottom:6px; }
+.popup-row { font-size:.8rem; color:#cbd5e1; margin-top:3px; display:flex; gap:8px; }
+.popup-badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:.7rem; font-weight:700; }
+.sidebar-map { position:absolute; right:20px; top:80px; width:280px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; z-index:1000; max-height:460px; overflow-y:auto; }
+.sidebar-map-title { font-weight:700; font-size:.9rem; margin-bottom:12px; }
+.sidebar-item { padding:8px 0; border-bottom:1px solid var(--border); font-size:.82rem; cursor:pointer; }
+.sidebar-item:hover { color:var(--green); }
+.sidebar-item:last-child { border-bottom:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- MAP STATS BAR -->
+<div class="map-stat-bar">
+  <div class="map-stat"><div class="map-stat-val" style="color:var(--green);" id="stat-donations">—</div><div class="map-stat-label">🍱 Available Donations</div></div>
+  <div class="map-stat"><div class="map-stat-val" style="color:var(--orange);" id="stat-requests">—</div><div class="map-stat-label">🙏 Pending Requests</div></div>
+  <div class="map-stat"><div class="map-stat-val" style="color:var(--blue);" id="stat-deliveries">—</div><div class="map-stat-label">🚴 Active Deliveries</div></div>
+  <div class="map-stat"><div class="map-stat-val" style="color:var(--purple);" id="stat-areas">8</div><div class="map-stat-label">📍 Areas Covered</div></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="map-controls">
+  <div class="map-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#10b981;"></div>Food Available</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444;"></div>Food Needed</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;border:2px solid #d97706;"></div>Urgent Donation</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6;"></div>Active Delivery</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6;"></div>Service Area</div>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:8px;">
+    <button class="filter-btn active" id="btn-all" onclick="filterMarkers('all')">All</button>
+    <button class="filter-btn" id="btn-donations" onclick="filterMarkers('donations')">Donations</button>
+    <button class="filter-btn" id="btn-requests" onclick="filterMarkers('requests')">Requests</button>
+    <button class="filter-btn" id="btn-deliveries" onclick="filterMarkers('deliveries')">Deliveries</button>
+  </div>
+</div>
+
+<!-- MAP -->
+<div style="position:relative;">
+  <div id="map"></div>
+</div>
+
+<!-- NEARBY LIST CARD -->
+<div class="grid-2" style="margin-top:16px;">
+  <div class="card">
+    <div class="card-header"><div class="card-title">🍱 Donations on Map</div></div>
+    <div id="donations-list" style="max-height:240px;overflow-y:auto;"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">🙏 Requests on Map</div></div>
+    <div id="requests-list" style="max-height:240px;overflow-y:auto;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Initialize Leaflet Map ──────────────────────────
+const tnBounds = L.latLngBounds(
+  [8.0, 76.0],   // Southwest corner of Tamil Nadu (approx)
+  [13.6, 80.5]   // Northeast corner of Tamil Nadu (approx)
+);
+
+const map = L.map('map', {
+  center: [11.1271, 78.6569],  // Tamil Nadu center
+  zoom: 7,
+  minZoom: 6,
+  maxBounds: tnBounds,
+  maxBoundsViscosity: 1.0,
+  zoomControl: true,
+});
+
+// Dark tile layer (no API key needed - OpenStreetMap)
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '© OpenStreetMap contributors © CARTO',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+// ── Marker Groups ──────────────────────────────────
+const donationGroup = L.layerGroup().addTo(map);
+const requestGroup = L.layerGroup().addTo(map);
+const deliveryGroup = L.layerGroup().addTo(map);
+const areaGroup = L.layerGroup().addTo(map);
+
+// ── Custom Icons ────────────────────────────────────
+function makeIcon(color, emoji, size=36) {
+  return L.divIcon({
+    html: `<div style="
+      width:${size}px;height:${size}px;border-radius:50%;
+      background:${color};
+      border:3px solid rgba(255,255,255,0.9);
+      display:flex;align-items:center;justify-content:center;
+      font-size:${size*0.45}px;
+      box-shadow:0 3px 12px rgba(0,0,0,0.5);
+      cursor:pointer;
+    ">${emoji}</div>`,
+    className: '',
+    iconSize: [size, size],
+    iconAnchor: [size/2, size/2],
+    popupAnchor: [0, -size/2]
+  });
+}
+
+const icons = {
+  donation: makeIcon('#10b981', '🍱'),
+  donation_urgent: makeIcon('#ef4444', '🔴', 40),
+  request_high: makeIcon('#ef4444', '🙏', 40),
+  request_medium: makeIcon('#f59e0b', '🙏'),
+  request_low: makeIcon('#10b981', '🙏'),
+  request_critical: makeIcon('#7c3aed', '🚨', 44),
+  delivery: makeIcon('#3b82f6', '🚴', 38),
+  area: makeIcon('#8b5cf6', '📍', 28),
+};
+
+// ── Load Map Data ───────────────────────────────────
+let allData = { donations:[], requests:[], deliveries:[], areas:[] };
+
+function loadMapData() {
+  fetch('/api/map-data/')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) return;
+      allData = data;
+
+      // Update stats
+      document.getElementById('stat-donations').textContent = data.donations.length;
+      document.getElementById('stat-requests').textContent = data.requests.length;
+      document.getElementById('stat-deliveries').textContent = data.deliveries.length;
+
+      // Clear all layers
+      [donationGroup, requestGroup, deliveryGroup, areaGroup].forEach(g => g.clearLayers());
+
+      // ── Add Donation Markers ──
+      data.donations.forEach(d => {
+        const icon = d.urgent ? icons.donation_urgent : icons.donation;
+        const m = L.marker([d.lat, d.lng], {icon}).addTo(donationGroup);
+        m.bindPopup(`
+          <div class="popup-title">🍱 ${d.type_display}</div>
+          <div class="popup-row">⚖️ ${d.qty}kg ${d.serves ? '· serves ~'+d.serves+' people' : ''}</div>
+          <div class="popup-row">📍 ${d.area}</div>
+          <div class="popup-row">👤 ${d.donor}</div>
+          <div class="popup-row">⏰ Expires: ${d.expires}</div>
+          <div class="popup-row">${d.vegetarian ? '🥗 Vegetarian' : '🍖 Non-veg'} ${d.urgent ? '<span class="popup-badge" style="background:#ef4444;color:white;">🔴 URGENT</span>' : ''}</div>
+          <div style="margin-top:8px;font-size:.75rem;color:#64748b;">${d.description}</div>
+        `);
+      });
+
+      // ── Add Request Markers ──
+      data.requests.forEach(r => {
+        const iconKey = r.hunger === 'critical' ? 'request_critical'
+          : r.hunger === 'high' ? 'request_high'
+          : r.hunger === 'medium' ? 'request_medium' : 'request_low';
+        const m = L.marker([r.lat, r.lng], {icon: icons[iconKey]}).addTo(requestGroup);
+        m.bindPopup(`
+          <div class="popup-title">🙏 Food Request #${r.id}</div>
+          <div class="popup-row">👥 ${r.people} people ${r.children ? '· '+r.children+' children' : ''} ${r.elderly ? '· '+r.elderly+' elderly' : ''}</div>
+          <div class="popup-row">📍 ${r.area}</div>
+          <div class="popup-row">🏷️ ${r.category}</div>
+          <div class="popup-row">🌡️ ${r.hunger_display} hunger · Priority: ${r.priority.toFixed(0)}</div>
+          <div class="popup-row">👤 ${r.requester}</div>
+          <div style="margin-top:8px;"><a href="/manage/" style="color:#10b981;font-size:.8rem;">→ Assign Volunteer</a></div>
+        `);
+      });
+
+      // ── Add Delivery Route Lines ──
+      data.deliveries.forEach(a => {
+        if (a.pickup_lat && a.pickup_lat !== 0) {
+          // Draw route line
+          const line = L.polyline([
+            [a.pickup_lat, a.pickup_lng],
+            [a.dest_lat, a.dest_lng]
+          ], {
+            color: '#3b82f6',
+            weight: 3,
+            opacity: 0.7,
+            dashArray: '8, 8',
+          }).addTo(deliveryGroup);
+
+          // Delivery marker at destination
+          const m = L.marker([a.dest_lat, a.dest_lng], {icon: icons.delivery}).addTo(deliveryGroup);
+          m.bindPopup(`
+            <div class="popup-title">🚴 Active Delivery</div>
+            <div class="popup-row">👤 Volunteer: ${a.volunteer}</div>
+            <div class="popup-row">📍 Delivering to: ${a.dest_area}</div>
+            <div class="popup-row">👥 For: ${a.people} people</div>
+            <div class="popup-row">⏱️ ETA: ${a.eta} minutes</div>
+            <div class="popup-row">📦 Status: ${a.status_display}</div>
+            <div style="margin-top:8px;"><a href="/track/${a.id}/" style="color:#3b82f6;font-size:.8rem;">→ Track Delivery</a></div>
+          `);
+        }
+      });
+
+      // ── Add Area Circles ──
+      data.areas.forEach(a => {
+        if (a.donations === 0 && a.requests === 0) {
+          const m = L.marker([a.lat, a.lng], {icon: icons.area}).addTo(areaGroup);
+          m.bindPopup(`
+            <div class="popup-title">📍 ${a.name}, ${a.city}</div>
+            <div class="popup-row">🍱 ${a.donations} donations available</div>
+            <div class="popup-row">🙏 ${a.requests} requests pending</div>
+            <div class="popup-row">👥 Population: ${a.population.toLocaleString()}</div>
+          `);
+        }
+        // Add circle for area coverage
+        L.circle([a.lat, a.lng], {
+          radius: 3000,
+          color: '#8b5cf6',
+          fillColor: '#8b5cf6',
+          fillOpacity: 0.05,
+          weight: 1,
+          opacity: 0.3,
+        }).addTo(areaGroup);
+      });
+
+      // ── Update sidebar lists ──
+      updateLists(data);
+    })
+    .catch(err => console.error('Map data error:', err));
+}
+
+function updateLists(data) {
+  const dList = document.getElementById('donations-list');
+  const rList = document.getElementById('requests-list');
+
+  dList.innerHTML = data.donations.map(d => `
+    <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:.82rem;cursor:pointer;"
+         onclick="map.setView([${d.lat},${d.lng}],14)">
+      <div style="font-weight:600;">${d.type_display} — ${d.qty}kg ${d.urgent?'<span style="color:#ef4444;">🔴</span>':''}</div>
+      <div style="color:var(--muted);">📍 ${d.area} · by ${d.donor}</div>
+    </div>
+  `).join('') || '<div style="color:var(--muted);padding:16px;text-align:center;">No donations on map</div>';
+
+  rList.innerHTML = data.requests.map(r => `
+    <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:.82rem;cursor:pointer;"
+         onclick="map.setView([${r.lat},${r.lng}],14)">
+      <div style="font-weight:600;">${r.people} people · ${r.hunger_display}</div>
+      <div style="color:var(--muted);">📍 ${r.area} · ${r.category}</div>
+    </div>
+  `).join('') || '<div style="color:var(--muted);padding:16px;text-align:center;">No requests on map</div>';
+}
+
+// ── Filter Markers ──────────────────────────────────
+function filterMarkers(type) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-'+type).classList.add('active');
+
+  if (type === 'all') {
+    [donationGroup, requestGroup, deliveryGroup, areaGroup].forEach(g => map.addLayer(g));
+  } else if (type === 'donations') {
+    [requestGroup, deliveryGroup].forEach(g => map.removeLayer(g));
+    [donationGroup, areaGroup].forEach(g => map.addLayer(g));
+  } else if (type === 'requests') {
+    [donationGroup, deliveryGroup].forEach(g => map.removeLayer(g));
+    [requestGroup, areaGroup].forEach(g => map.addLayer(g));
+  } else if (type === 'deliveries') {
+    [donationGroup, requestGroup].forEach(g => map.removeLayer(g));
+    [deliveryGroup, areaGroup].forEach(g => map.addLayer(g));
+  }
+}
+
+function refreshMap() {
+  loadMapData();
+  showToast('Map refreshed!', 'green');
+}
+
+// Load data on start + refresh every 30s
+loadMapData();
+setInterval(loadMapData, 30000);
+</script>
+{% endblock %}

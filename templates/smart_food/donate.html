@@ -1,0 +1,137 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Donate Food — Smart Food System{% endblock %}
+{% block nav_donate %}active{% endblock %}
+{% block topbar_title %}🍱 Donate Food{% endblock %}
+{% block topbar_actions %}<a href="/" class="btn btn-outline btn-sm">← Dashboard</a>{% endblock %}
+{% block content %}
+<div style="max-width:700px;margin:0 auto;">
+  {% if success %}
+  <div class="alert alert-green" style="margin-bottom:20px;">
+    <span class="alert-icon">✅</span>
+    <div><strong>Donation submitted successfully!</strong><br>{{ success }} <a href="/" style="color:var(--green);">← Go to Dashboard</a></div>
+  </div>
+  {% endif %}
+  {% if error %}
+  <div class="alert alert-red" style="margin-bottom:20px;">
+    <span class="alert-icon">❌</span><div>{{ error }}</div>
+  </div>
+  {% endif %}
+
+  <!-- HOW IT HELPS -->
+  <div style="background:linear-gradient(135deg,rgba(16,185,129,.1),rgba(59,130,246,.05));border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;gap:16px;align-items:center;">
+    <div style="font-size:2.5rem;">🌾</div>
+    <div>
+      <div style="font-weight:700;margin-bottom:4px;">Your food donation saves lives</div>
+      <div style="font-size:.84rem;color:var(--text2);">Every kg you donate feeds 2-3 people. Our system instantly matches your food to the highest priority request in your area and assigns a volunteer to deliver it.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">🍱 Food Donation Form</div><div class="card-subtitle">Fill all details so volunteers can pick up easily</div></div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <!-- Food Type + Quantity -->
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Food Type *</label>
+          <select name="food_type" class="form-control" required>
+            <option value="">-- Select food type --</option>
+            <option value="cooked">🍛 Cooked Food (meals, curry, rice)</option>
+            <option value="raw">🌾 Raw Ingredients (vegetables, flour)</option>
+            <option value="packaged">📦 Packaged Food (sealed items)</option>
+            <option value="fruits">🍎 Fruits & Vegetables</option>
+            <option value="dairy">🥛 Dairy (milk, curd, paneer)</option>
+            <option value="bakery">🍞 Bakery (bread, buns, cakes)</option>
+            <option value="beverages">🥤 Beverages (juice, water)</option>
+            <option value="grains">🌾 Grains & Pulses (rice, dal, wheat)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantity (kg) *</label>
+          <input type="number" name="quantity_kg" class="form-control" placeholder="e.g. 10.5" step="0.1" min="0.1" max="1000" required>
+        </div>
+      </div>
+
+      <!-- Serves + Expires -->
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Approx. People it Serves</label>
+          <input type="number" name="serves_people" class="form-control" placeholder="e.g. 20" min="0">
+        </div>
+        <div class="form-group">
+          <label>Food Good For *</label>
+          <select name="expires_hours" class="form-control">
+            <option value="1">1 hour (very fresh, perishable)</option>
+            <option value="2">2 hours</option>
+            <option value="4" selected>4 hours (cooked food)</option>
+            <option value="6">6 hours</option>
+            <option value="12">12 hours</option>
+            <option value="24">24 hours (packaged/raw)</option>
+            <option value="48">48 hours</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Area + Address -->
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Pickup Area *</label>
+          <select name="pickup_area" class="form-control" required>
+            <option value="">-- Select area --</option>
+            {% for area in areas %}
+            <option value="{{ area.id }}">{{ area.name }}, {{ area.city }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Contact Phone for Pickup</label>
+          <input type="text" name="contact_phone" class="form-control" placeholder="+91 98765 43210">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Pickup Address / Landmark</label>
+        <input type="text" name="pickup_address" class="form-control" placeholder="Door no, street, landmark — helps volunteer find you quickly">
+      </div>
+
+      <div class="form-group">
+        <label>Food Description</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="Describe what food — e.g. 'Biryani and curry from wedding, freshly made, serves 50 people'"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Allergen Information (optional)</label>
+        <input type="text" name="allergen_info" class="form-control" placeholder="e.g. Contains nuts, gluten-free, no dairy, etc.">
+      </div>
+
+      <!-- Checkboxes -->
+      <div style="display:flex;gap:24px;margin-bottom:20px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.875rem;">
+          <input type="checkbox" name="is_vegetarian" checked style="width:16px;height:16px;accent-color:var(--green);">
+          <span>🥗 This food is <strong>Vegetarian</strong></span>
+        </label>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center;">
+        <button type="submit" class="btn btn-green btn-lg">🍱 Submit Donation</button>
+        <a href="/" class="btn btn-outline btn-lg">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- TIPS -->
+  <div class="card" style="margin-top:16px;background:var(--surface2);border-style:dashed;">
+    <div style="font-size:.875rem;line-height:2;color:var(--text2);">
+      <strong style="color:var(--green);">💡 Tips for faster pickup:</strong><br>
+      ✅ Give exact address and phone number<br>
+      ✅ Mention if food needs refrigeration<br>
+      ✅ Keep food packed and ready before volunteer arrives<br>
+      ✅ Set expiry time honestly so food reaches people fresh
+    </div>
+  </div>
+</div>
+{% endblock %}

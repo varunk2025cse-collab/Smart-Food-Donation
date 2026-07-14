@@ -1,0 +1,176 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Manage Distributions{% endblock %}
+{% block nav_manage %}active{% endblock %}
+{% block topbar_title %}🚚 Manage Distributions{% endblock %}
+{% block topbar_actions %}
+<form method="post" style="display:inline;">{% csrf_token %}<input type="hidden" name="action" value="process_all"><button type="submit" class="btn btn-green btn-sm">⚡ Auto-Assign All</button></form>
+{% endblock %}
+{% block extra_head %}
+<style>
+.req-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:.2s;}
+.req-card:hover{border-color:var(--orange);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.req-card-top{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.req-card-body{padding:14px 16px;}
+.req-card-footer{padding:12px 16px;border-top:1px solid var(--border);background:rgba(0,0,0,.15);}
+.info-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.84rem;}
+.info-label{color:var(--muted);}
+.info-val{font-weight:600;}
+.assign-card{background:var(--surface);border:1px solid rgba(59,130,246,.25);border-radius:12px;overflow:hidden;transition:.2s;}
+.assign-card:hover{border-color:var(--blue);}
+.assign-top{padding:12px 16px;background:rgba(59,130,246,.08);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.assign-body{padding:14px 16px;}
+.assign-footer{padding:12px 16px;border-top:1px solid var(--border);}
+.delivered-card{background:var(--surface);border:1px solid rgba(16,185,129,.25);border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:14px;}
+.score-bar{height:5px;background:var(--surface2);border-radius:3px;margin-top:8px;}
+.score-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--green),var(--orange));}
+.step-flow{display:flex;align-items:center;gap:6px;margin-bottom:28px;flex-wrap:wrap;}
+.step{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 16px;font-size:.8rem;text-align:center;}
+.step.current{border-color:var(--orange);background:rgba(245,158,11,.08);color:var(--orange);}
+.step.done{border-color:var(--green);background:var(--green-glow);color:var(--green);}
+.step-arrow{color:var(--muted);}
+.vol-chip{background:var(--surface);border:1px solid rgba(16,185,129,.3);border-radius:20px;padding:6px 14px;font-size:.8rem;display:inline-flex;align-items:center;gap:6px;margin:4px;}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.section-title{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px;}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- TODAY IMPACT BANNER -->
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
+  <div style="background:var(--green-glow);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:14px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:var(--green);">{{ today_impact.people_fed }}</div>
+    <div style="font-size:.75rem;color:var(--muted);">👥 People Fed Today</div>
+  </div>
+  <div style="background:var(--orange-glow);border:1px solid rgba(245,158,11,.2);border-radius:10px;padding:14px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:var(--orange);">{{ today_impact.kg_delivered }}kg</div>
+    <div style="font-size:.75rem;color:var(--muted);">⚖️ Food Distributed</div>
+  </div>
+  <div style="background:var(--blue-glow);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:14px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:var(--blue);">{{ today_impact.deliveries }}</div>
+    <div style="font-size:.75rem;color:var(--muted);">✅ Deliveries Done</div>
+  </div>
+</div>
+
+{% if message %}
+<div class="alert alert-{{ message_type }}" style="margin-bottom:20px;">
+  <span class="alert-icon">{% if message_type == 'success' %}✅{% elif message_type == 'warning' %}⚠️{% else %}❌{% endif %}</span>
+  <div>{{ message }}</div>
+</div>
+{% endif %}
+
+<!-- FLOW STEPS -->
+<div class="step-flow">
+  <div class="step done"><strong>1️⃣ Donor</strong><br>Donates food</div><div class="step-arrow">→</div>
+  <div class="step done"><strong>2️⃣ NGO</strong><br>Requests food</div><div class="step-arrow">→</div>
+  <div class="step current"><strong>3️⃣ Admin</strong><br>You are here ←</div><div class="step-arrow">→</div>
+  <div class="step"><strong>4️⃣ Volunteer</strong><br>Picks up & delivers</div><div class="step-arrow">→</div>
+  <div class="step"><strong>5️⃣ Done ✅</strong><br>Mark delivered</div>
+</div>
+
+<!-- AVAILABLE VOLUNTEERS -->
+<div style="margin-bottom:24px;">
+  <div class="section-head"><div class="section-title">🟢 Available Volunteers <span class="badge badge-green">{{ available_volunteers|length }}</span></div></div>
+  {% if available_volunteers %}
+  <div>{% for vol in available_volunteers %}<div class="vol-chip"><span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;"></span>{{ vol.user_profile.user.get_full_name|default:vol.user_profile.user.username }} — {{ vol.area.name|default:"No area" }} ⭐{{ vol.rating }}</div>{% endfor %}</div>
+  {% else %}<div style="color:var(--muted);font-size:.875rem;padding:10px 0;">No volunteers available. Ask volunteers to go online.</div>{% endif %}
+</div>
+
+<!-- PENDING REQUESTS -->
+<div style="margin-bottom:32px;">
+  <div class="section-head">
+    <div class="section-title">🟡 Pending Requests — Assign Volunteers <span class="badge badge-orange">{{ pending_requests|length }}</span></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="process_all"><button type="submit" class="btn btn-green btn-sm">⚡ Auto-Assign All</button></form>
+  </div>
+  {% if pending_requests %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;">
+    {% for req in pending_requests %}
+    <div class="req-card">
+      <div class="req-card-top">
+        <div><span style="font-weight:700;font-size:.95rem;">Request #{{ req.id }}</span><span style="font-size:.75rem;color:var(--muted);"> · {{ req.created_at|timesince }} ago</span></div>
+        {% if req.hunger_level == 'high' %}<span class="badge badge-red">🔴 HIGH</span>
+        {% elif req.hunger_level == 'medium' %}<span class="badge badge-orange">🟠 MEDIUM</span>
+        {% else %}<span class="badge badge-green">🟢 LOW</span>{% endif %}
+      </div>
+      <div class="req-card-body">
+        <div class="info-row"><span class="info-label">👤 Requested by</span><span class="info-val">{{ req.requester.get_full_name|default:req.requester.username }}</span></div>
+        <div class="info-row"><span class="info-label">📍 Area</span><span class="info-val">{{ req.area.name }}, {{ req.area.city }}</span></div>
+        <div class="info-row"><span class="info-label">👥 People</span><span class="info-val" style="color:var(--orange);font-size:1.1rem;">{{ req.people_count }} people</span></div>
+        <div class="info-row"><span class="info-label">🎯 Priority</span><span class="info-val" style="color:var(--green);">{{ req.priority_score|floatformat:1 }}</span></div>
+        <div class="score-bar"><div class="score-fill" style="width:min(100%,{{ req.priority_score|floatformat:0 }}%)"></div></div>
+        <div class="info-row" style="margin-top:10px;"><span class="info-label">🍱 Donation</span>
+          {% if req.matched_donation %}<span class="badge badge-green">#{{ req.matched_donation.id }} matched</span>
+          {% else %}<span class="badge badge-gray">Not matched</span>{% endif %}
+        </div>
+        {% if req.is_suspicious %}<div style="background:var(--red-glow);border:1px solid rgba(239,68,68,.2);border-radius:6px;padding:8px;margin-top:8px;font-size:.78rem;color:#fca5a5;">⚠️ {{ req.fraud_reason }}</div>{% endif %}
+      </div>
+      <div class="req-card-footer">
+        {% if not req.is_suspicious %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="assign"><input type="hidden" name="request_id" value="{{ req.id }}">
+          <button type="submit" class="btn btn-orange btn-full">🚴 Assign Volunteer to Request #{{ req.id }}</button>
+        </form>
+        {% else %}
+        <button class="btn btn-outline btn-full" disabled style="opacity:.4;cursor:not-allowed;">⚠️ Flagged — Cannot Assign</button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty-state"><div class="empty-state-icon">✅</div><div class="empty-state-title">All clear!</div><div class="empty-state-sub">No pending requests right now</div></div></div>
+  {% endif %}
+</div>
+
+<!-- ACTIVE ASSIGNMENTS - MARK DELIVERED -->
+<div style="margin-bottom:32px;">
+  <div class="section-head"><div class="section-title">🔵 Active Deliveries — Mark as Delivered <span class="badge badge-blue">{{ active_assignments|length }}</span></div></div>
+  {% if active_assignments %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;">
+    {% for a in active_assignments %}
+    <div class="assign-card">
+      <div class="assign-top">
+        <div><span style="font-weight:700;">Assignment #{{ a.id }}</span><span style="font-size:.75rem;color:var(--muted);"> · Request #{{ a.food_request.id }}</span></div>
+        <span class="badge badge-blue">🔵 In Progress</span>
+      </div>
+      <div class="assign-body">
+        <div class="info-row"><span class="info-label">🚴 Volunteer</span><span class="info-val">{{ a.volunteer.user_profile.user.get_full_name|default:a.volunteer.user_profile.user.username }}</span></div>
+        <div class="info-row"><span class="info-label">📍 Delivering to</span><span class="info-val">{{ a.food_request.area.name }}</span></div>
+        <div class="info-row"><span class="info-label">👥 For</span><span class="info-val" style="color:var(--orange);">{{ a.food_request.people_count }} people</span></div>
+        <div class="info-row"><span class="info-label">⏱ Assigned</span><span>{{ a.assigned_at|timesince }} ago</span></div>
+        <div class="info-row"><span class="info-label">🕐 ETA</span><span style="color:var(--green);">{{ a.estimated_minutes }} minutes</span></div>
+      </div>
+      <div class="assign-footer">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="deliver"><input type="hidden" name="assignment_id" value="{{ a.id }}">
+          <button type="submit" class="btn btn-green btn-full">✅ Mark as DELIVERED — {{ a.food_request.people_count }} People Fed!</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty-state"><div class="empty-state-icon">🚴</div><div class="empty-state-title">No active deliveries</div><div class="empty-state-sub">Assign volunteers to pending requests above first</div></div></div>
+  {% endif %}
+</div>
+
+<!-- DELIVERED TODAY -->
+<div>
+  <div class="section-head"><div class="section-title">✅ Successfully Delivered Today <span class="badge badge-green">{{ delivered_today|length }}</span></div></div>
+  {% if delivered_today %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;">
+    {% for a in delivered_today %}
+    <div class="delivered-card">
+      <div style="font-size:2rem;">✅</div>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:.9rem;">Request #{{ a.food_request.id }} — {{ a.food_request.area.name }}</div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:3px;">🚴 {{ a.volunteer.user_profile.user.get_full_name|default:a.volunteer.user_profile.user.username }} delivered to {{ a.food_request.people_count }} people</div>
+        <div style="font-size:.75rem;color:var(--muted);">⏰ {{ a.delivered_at|date:"H:i" }}</div>
+      </div>
+      <span class="badge badge-green">DONE</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty-state" style="padding:32px;"><div class="empty-state-icon">📦</div><div class="empty-state-title">No deliveries completed today yet</div><div class="empty-state-sub">Complete the steps above to distribute food!</div></div></div>
+  {% endif %}
+</div>
+
+{% endblock %}

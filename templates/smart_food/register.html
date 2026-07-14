@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Register — Smart Food System</title>
+<style>
+:root{--bg:#0a0f1a;--surface:#111827;--surface2:#1a2235;--border:#1e2d42;--border2:#2a3a52;--green:#10b981;--green-dark:#059669;--green-glow:rgba(16,185,129,.15);--blue:#3b82f6;--red:#ef4444;--text:#f1f5f9;--text2:#cbd5e1;--muted:#64748b;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:540px;box-shadow:0 8px 48px rgba(0,0,0,.5);}
+.logo{text-align:center;margin-bottom:28px;}
+.logo-icon{font-size:2.5rem;}
+.logo-title{font-size:1.4rem;font-weight:800;color:var(--green);margin-top:6px;}
+.logo-sub{font-size:.85rem;color:var(--muted);}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--text2);margin-bottom:6px;}
+.form-group{margin-bottom:16px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+input,select{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px 13px;color:var(--text);font-size:.88rem;outline:none;transition:.2s;}
+input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-glow);}
+select option{background:var(--surface2);}
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px;}
+.role-option{cursor:pointer;}
+.role-option input[type=radio]{display:none;}
+.role-card{border:1px solid var(--border2);border-radius:8px;padding:12px 8px;text-align:center;transition:.2s;font-size:.8rem;}
+.role-card:hover{border-color:var(--green);background:var(--green-glow);}
+.role-option input:checked+.role-card{border-color:var(--green);background:var(--green-glow);color:var(--green);}
+.role-icon{font-size:1.6rem;display:block;margin-bottom:4px;}
+.btn{width:100%;background:var(--green);color:#fff;border:none;border-radius:8px;padding:12px;font-size:.95rem;font-weight:700;cursor:pointer;transition:.2s;margin-top:8px;}
+.btn:hover{background:var(--green-dark);}
+.error-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:12px;color:#fca5a5;font-size:.85rem;margin-bottom:16px;}
+.footer-link{text-align:center;margin-top:18px;font-size:.85rem;color:var(--muted);}
+.footer-link a{color:var(--green);}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo"><div class="logo-icon">🌾</div><div class="logo-title">Create Account</div><div class="logo-sub">Join SmartFood — Help feed your community</div></div>
+  {% if error %}<div class="error-box">⚠️ {{ error }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-row">
+      <div class="form-group"><label>Username *</label><input type="text" name="username" placeholder="username" required></div>
+      <div class="form-group"><label>Phone</label><input type="text" name="phone" placeholder="Phone number"></div>
+    </div>
+    <div class="form-group"><label>Email *</label><input type="email" name="email" placeholder="email@example.com" required></div>
+    <div class="form-row">
+      <div class="form-group"><label>Password *</label><input type="password" name="password" placeholder="Min 6 chars" required></div>
+      <div class="form-group"><label>Confirm Password *</label><input type="password" name="confirm_password" placeholder="Repeat" required></div>
+    </div>
+    <div class="form-group">
+      <label>I am a... *</label>
+      <div class="role-grid">
+        <label class="role-option"><input type="radio" name="role" value="donor" checked><div class="role-card"><span class="role-icon">🍱</span>Donor<br><small style="color:#64748b;">I have food</small></div></label>
+        <label class="role-option"><input type="radio" name="role" value="ngo"><div class="role-card"><span class="role-icon">🏢</span>NGO<br><small style="color:#64748b;">Need food</small></div></label>
+        <label class="role-option"><input type="radio" name="role" value="volunteer"><div class="role-card"><span class="role-icon">🚴</span>Volunteer<br><small style="color:#64748b;">I deliver</small></div></label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Area</label>
+      <select name="area"><option value="">-- Select your area --</option>{% for area in areas %}<option value="{{ area.id }}">{{ area.name }}, {{ area.city }}</option>{% endfor %}</select>
+    </div>
+    <div id="ngo-fields" style="display:none;">
+      <div class="form-group"><label>Organization Name</label><input type="text" name="org_name" placeholder="e.g. Anbu Illam Trust"></div>
+    </div>
+    <div class="form-group"><label>WhatsApp Number (for alerts)</label><input type="text" name="whatsapp" placeholder="+91 98765 43210"></div>
+    <button type="submit" class="btn">Create Account →</button>
+  </form>
+<script>
+document.querySelectorAll("input[name=role]").forEach(r=>{
+  r.addEventListener("change",()=>{
+    document.getElementById("ngo-fields").style.display = r.value=="ngo"?"block":"none";
+  });
+});
+</script>
+  <div class="footer-link">Already have an account? <a href="/login/">Sign in</a></div>
+</div>
+</body>
+</html>

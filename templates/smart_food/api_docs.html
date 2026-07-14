@@ -1,0 +1,40 @@
+{% extends "smart_food/base.html" %}
+{% block title %}API Docs{% endblock %}
+{% block nav_api %}active{% endblock %}
+{% block topbar_title %}🔌 API Documentation{% endblock %}
+{% block extra_head %}
+<style>
+.ep{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;}
+.ep-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;transition:.2s;}
+.ep-head:hover{background:var(--surface2);}
+.method{font-size:.72rem;font-weight:800;padding:3px 10px;border-radius:4px;min-width:44px;text-align:center;}
+.get{background:rgba(16,185,129,.2);color:#6ee7b7;}.post{background:rgba(59,130,246,.2);color:#93c5fd;}
+.ep-url{font-family:monospace;font-size:.88rem;}.ep-desc{margin-left:auto;font-size:.8rem;color:var(--muted);}
+.ep-body{padding:16px 18px;border-top:1px solid var(--border);background:rgba(0,0,0,.2);display:none;}
+.ep-body.open{display:block;}
+.code{background:#0a0f1a;border-radius:8px;padding:14px;font-family:monospace;font-size:.8rem;color:#93c5fd;overflow-x:auto;white-space:pre;margin-top:10px;}
+</style>
+{% endblock %}
+{% block content %}
+<div style="max-width:860px;">
+  <div class="alert alert-blue" style="margin-bottom:24px;"><span class="alert-icon">ℹ️</span><div>Base URL: <code style="background:rgba(0,0,0,.3);padding:2px 6px;border-radius:4px;">http://localhost:8000</code> &nbsp;·&nbsp; Auth: Session (login required) &nbsp;·&nbsp; Format: JSON</div></div>
+
+  {% for section_name, endpoints in sections.items %}
+  <div style="margin-bottom:28px;">
+    <div style="font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;">{{ section_name }}</div>
+    {% for ep in endpoints %}
+    <div class="ep">
+      <div class="ep-head" onclick="this.nextElementSibling.classList.toggle('open')">
+        <span class="method {{ ep.method|lower }}">{{ ep.method }}</span>
+        <span class="ep-url">{{ ep.url }}</span>
+        <span class="ep-desc">{{ ep.desc }}</span>
+      </div>
+      <div class="ep-body">
+        {% if ep.body %}<div class="code">{{ ep.body }}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

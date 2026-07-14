@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Daily Report — {{ stats.date }}</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background:#fff; color:#111; padding:30px; font-size:13px; }
+.header { text-align:center; border-bottom:3px solid #10b981; padding-bottom:16px; margin-bottom:20px; }
+.logo { font-size:2rem; }
+.title { font-size:1.5rem; font-weight:900; color:#111; margin-top:6px; }
+.subtitle { color:#555; font-size:.9rem; margin-top:4px; }
+.date-badge { display:inline-block; background:#10b981; color:#fff; padding:4px 16px; border-radius:20px; font-size:.8rem; margin-top:8px; }
+.stat-row { display:flex; gap:0; margin-bottom:24px; border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; }
+.stat-box { flex:1; padding:16px; text-align:center; border-right:1px solid #e5e7eb; }
+.stat-box:last-child { border-right:none; }
+.stat-val { font-size:1.8rem; font-weight:900; color:#10b981; }
+.stat-label { font-size:.72rem; color:#6b7280; margin-top:3px; text-transform:uppercase; letter-spacing:.05em; }
+h2 { font-size:1rem; font-weight:700; color:#111; margin-bottom:10px; padding:8px 0; border-bottom:1px solid #e5e7eb; }
+table { width:100%; border-collapse:collapse; margin-bottom:24px; font-size:.82rem; }
+th { background:#f9fafb; color:#6b7280; font-weight:700; text-align:left; padding:8px 10px; border-bottom:2px solid #e5e7eb; font-size:.72rem; text-transform:uppercase; }
+td { padding:8px 10px; border-bottom:1px solid #f3f4f6; }
+tr:hover td { background:#f9fafb; }
+.badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:.7rem; font-weight:700; }
+.badge-green { background:#d1fae5; color:#065f46; }
+.badge-blue { background:#dbeafe; color:#1e40af; }
+.badge-orange { background:#fef3c7; color:#92400e; }
+.badge-red { background:#fee2e2; color:#991b1b; }
+.footer { text-align:center; margin-top:30px; padding-top:16px; border-top:1px solid #e5e7eb; color:#9ca3af; font-size:.75rem; }
+.mission { background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:14px; text-align:center; margin-bottom:20px; color:#065f46; }
+@media print {
+  body { padding:15px; }
+  .no-print { display:none; }
+  @page { margin:1cm; }
+}
+</style>
+</head>
+<body>
+
+<!-- PRINT BUTTON -->
+<div class="no-print" style="text-align:right;margin-bottom:16px;">
+  <button onclick="window.print()" style="background:#10b981;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:.9rem;font-weight:700;cursor:pointer;">🖨️ Print Report</button>
+  <button onclick="window.close()" style="background:#fff;border:1px solid #e5e7eb;padding:10px 16px;border-radius:8px;font-size:.9rem;cursor:pointer;margin-left:8px;">✕ Close</button>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">🌾</div>
+  <div class="title">Smart Food Donation System</div>
+  <div class="subtitle">Daily Operations Report</div>
+  <div class="date-badge">📅 {{ stats.date }}</div>
+</div>
+
+<!-- MISSION STATEMENT -->
+<div class="mission">
+  <strong>🌾 Our Mission:</strong> Connecting surplus food with people in need, reducing waste and fighting hunger across India.
+</div>
+
+<!-- SUMMARY STATS -->
+<div class="stat-row">
+  <div class="stat-box"><div class="stat-val">{{ stats.donations }}</div><div class="stat-label">🍱 Donations</div></div>
+  <div class="stat-box"><div class="stat-val">{{ stats.requests }}</div><div class="stat-label">🙏 Requests</div></div>
+  <div class="stat-box"><div class="stat-val">{{ stats.deliveries }}</div><div class="stat-label">✅ Delivered</div></div>
+  <div class="stat-box"><div class="stat-val">{{ stats.people_fed }}</div><div class="stat-label">👥 People Fed</div></div>
+  <div class="stat-box"><div class="stat-val">{{ stats.kg_distributed|floatformat:1 }}</div><div class="stat-label">⚖️ kg Distributed</div></div>
+</div>
+
+<!-- DONATIONS TABLE -->
+<h2>🍱 Food Donations ({{ stats.donations }})</h2>
+<table>
+  <thead><tr><th>#</th><th>Donor</th><th>Food Type</th><th>Quantity</th><th>Area</th><th>Status</th><th>Vegetarian</th></tr></thead>
+  <tbody>
+  {% for d in today_donations %}
+  <tr>
+    <td>#{{ d.id }}</td>
+    <td>{{ d.donor.get_full_name|default:d.donor.username }}</td>
+    <td>{{ d.get_food_type_display }}</td>
+    <td>{{ d.quantity_kg }} kg</td>
+    <td>{{ d.pickup_area.name }}</td>
+    <td><span class="badge badge-{% if d.status == 'delivered' %}green{% elif d.status == 'available' %}blue{% else %}orange{% endif %}">{{ d.get_status_display }}</span></td>
+    <td>{% if d.is_vegetarian %}✅ Yes{% else %}No{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="7" style="text-align:center;color:#9ca3af;padding:16px;">No donations today</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<!-- REQUESTS TABLE -->
+<h2>🙏 Food Requests ({{ stats.requests }})</h2>
+<table>
+  <thead><tr><th>#</th><th>Requester</th><th>Category</th><th>Area</th><th>People</th><th>Hunger</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in today_requests %}
+  <tr>
+    <td>#{{ r.id }}</td>
+    <td>{{ r.requester.get_full_name|default:r.requester.username }}</td>
+    <td>{{ r.get_category_display }}</td>
+    <td>{{ r.area.name }}</td>
+    <td><strong>{{ r.people_count }}</strong></td>
+    <td><span class="badge badge-{% if r.hunger_level == 'high' or r.hunger_level == 'critical' %}red{% elif r.hunger_level == 'medium' %}orange{% else %}green{% endif %}">{{ r.get_hunger_level_display }}</span></td>
+    <td><span class="badge badge-{% if r.status == 'delivered' %}green{% elif r.status == 'assigned' %}blue{% else %}orange{% endif %}">{{ r.get_status_display }}</span></td>
+  </tr>
+  {% empty %}<tr><td colspan="7" style="text-align:center;color:#9ca3af;padding:16px;">No requests today</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<!-- DELIVERIES TABLE -->
+<h2>✅ Completed Deliveries ({{ stats.deliveries }})</h2>
+<table>
+  <thead><tr><th>#</th><th>Volunteer</th><th>Delivery Area</th><th>People Fed</th><th>kg Delivered</th><th>Completed At</th></tr></thead>
+  <tbody>
+  {% for a in today_deliveries %}
+  <tr>
+    <td>#{{ a.id }}</td>
+    <td>{{ a.volunteer.user_profile.user.get_full_name|default:a.volunteer.user_profile.user.username }}</td>
+    <td>{{ a.food_request.area.name }}</td>
+    <td><strong>{{ a.people_fed }}</strong></td>
+    <td>{{ a.kg_delivered|floatformat:1 }} kg</td>
+    <td>{{ a.delivered_at|date:"H:i"|default:"—" }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:16px;">No deliveries completed today</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<div class="footer">
+  Generated by Smart Food Donation System · {{ stats.date }} · Fighting hunger, one meal at a time 🌾<br>
+  <strong style="color:#10b981;">Every meal distributed today = one less family sleeping hungry tonight.</strong>
+</div>
+
+</body>
+</html>

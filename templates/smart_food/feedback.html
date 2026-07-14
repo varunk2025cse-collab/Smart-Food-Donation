@@ -1,0 +1,40 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Rate Delivery{% endblock %}
+{% block topbar_title %}⭐ Rate Your Delivery{% endblock %}
+{% block content %}
+<div style="max-width:560px;margin:0 auto;">
+  {% if success %}<div class="alert alert-green"><span class="alert-icon">✅</span><div>{{ success }}</div></div>{% endif %}
+  {% if error %}<div class="alert alert-red"><span class="alert-icon">❌</span><div>{{ error }}</div></div>{% endif %}
+
+  <div class="card" style="margin-bottom:16px;border-color:rgba(16,185,129,.3);">
+    <div style="text-align:center;padding:8px 0 16px;">
+      <div style="font-size:2.5rem;">⭐</div>
+      <div style="font-size:1.1rem;font-weight:700;margin-top:6px;">Rate Delivery #{{ assignment.id }}</div>
+      <div style="color:var(--muted);font-size:.85rem;">Your feedback helps improve our service</div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Overall Rating *</label>
+        <div style="display:flex;gap:12px;margin-top:6px;">
+          {% for i in "12345" %}
+          <label style="cursor:pointer;text-align:center;">
+            <input type="radio" name="rating" value="{{ forloop.counter }}" style="display:none;" {% if forloop.counter == 5 %}checked{% endif %}>
+            <div style="font-size:2rem;" class="star-btn" data-val="{{ forloop.counter }}">⭐</div>
+            <div style="font-size:.7rem;color:var(--muted);">{{ forloop.counter }}</div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-row cols-3">
+        <div class="form-group"><label>Food Quality</label><select name="food_quality" class="form-control"><option value="5">⭐⭐⭐⭐⭐ Excellent</option><option value="4">⭐⭐⭐⭐ Good</option><option value="3">⭐⭐⭐ OK</option><option value="2">⭐⭐ Poor</option><option value="1">⭐ Bad</option></select></div>
+        <div class="form-group"><label>Timeliness</label><select name="timeliness" class="form-control"><option value="5">⭐⭐⭐⭐⭐ On Time</option><option value="4">⭐⭐⭐⭐ Good</option><option value="3">⭐⭐⭐ OK</option><option value="2">⭐⭐ Late</option><option value="1">⭐ Very Late</option></select></div>
+        <div class="form-group"><label>Volunteer Behaviour</label><select name="volunteer_behaviour" class="form-control"><option value="5">⭐⭐⭐⭐⭐ Excellent</option><option value="4">⭐⭐⭐⭐ Good</option><option value="3">⭐⭐⭐ OK</option><option value="2">⭐⭐ Poor</option><option value="1">⭐ Bad</option></select></div>
+      </div>
+      <div class="form-group"><label>Comments (optional)</label><textarea name="comment" class="form-control" rows="3" placeholder="Share your experience..."></textarea></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;"><input type="checkbox" name="would_recommend" id="rec" checked style="width:16px;height:16px;accent-color:var(--green);"><label for="rec" style="cursor:pointer;font-size:.875rem;margin:0;">I would recommend SmartFood to others</label></div>
+      <button type="submit" class="btn btn-green btn-full btn-lg">⭐ Submit Feedback</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

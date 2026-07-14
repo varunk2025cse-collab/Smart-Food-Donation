@@ -1,0 +1,58 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Support{% endblock %}
+{% block nav_support %}active{% endblock %}
+{% block topbar_title %}🎫 Help & Support{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header"><div class="card-title">🆘 Create Support Ticket</div></div>
+      <form method="post" action="/support/create/">
+        {% csrf_token %}
+        <div class="form-group"><label>Category *</label>
+          <select name="category" class="form-control" required>
+            <option value="technical">🔧 Technical Issue</option><option value="donation">🍱 Donation Help</option>
+            <option value="request">🙏 Request Help</option><option value="volunteer">🚴 Volunteer Help</option>
+            <option value="fraud">⚠️ Report Fraud</option><option value="other">📋 Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Priority</label>
+          <select name="priority" class="form-control">
+            <option value="low">🟢 Low</option><option value="medium" selected>🟠 Medium</option><option value="high">🔴 High</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Subject *</label><input type="text" name="subject" class="form-control" placeholder="Brief subject" required></div>
+        <div class="form-group"><label>Description *</label><textarea name="description" class="form-control" rows="4" placeholder="Describe your issue in detail..." required></textarea></div>
+        <button type="submit" class="btn btn-blue btn-full">🎫 Submit Ticket</button>
+      </form>
+    </div>
+
+    <div class="card" style="background:var(--green-glow);border-color:rgba(16,185,129,.2);">
+      <div style="font-size:.875rem;color:#6ee7b7;line-height:2;">
+        <strong style="display:block;margin-bottom:8px;color:var(--green);">💡 Quick Help</strong>
+        🔐 <strong>Forgot password?</strong> Ask admin to reset<br>
+        🍱 <strong>Donation not showing?</strong> Check status in All Donations<br>
+        🚴 <strong>Volunteer not assigned?</strong> Click Process Queue on dashboard<br>
+        📞 <strong>Emergency?</strong> Use the 🚨 Emergency SOS page<br>
+        📊 <strong>Data issues?</strong> Admin panel → System Logs
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">📋 My Tickets</div></div>
+    {% for t in my_tickets %}
+    <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div style="font-weight:600;font-size:.875rem;">#{{ t.id }} — {{ t.subject }}</div>
+        <span class="badge {% if t.status == 'resolved' %}badge-green{% elif t.status == 'in_progress' %}badge-blue{% elif t.status == 'open' %}badge-red{% else %}badge-gray{% endif %}">{{ t.get_status_display }}</span>
+      </div>
+      <div style="font-size:.75rem;color:var(--muted);margin-top:3px;">{{ t.get_category_display }} · {{ t.created_at|timesince }} ago</div>
+      {% if t.response %}<div style="font-size:.82rem;background:var(--surface2);padding:8px;border-radius:6px;margin-top:8px;color:var(--text2);">💬 {{ t.response }}</div>{% endif %}
+    </div>
+    {% empty %}
+    <div class="empty-state" style="padding:32px;"><div class="empty-state-icon">🎫</div><div class="empty-state-sub">No tickets yet</div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

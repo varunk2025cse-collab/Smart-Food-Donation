@@ -1,0 +1,136 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Track Delivery #{{ assignment.id }}{% endblock %}
+{% block topbar_title %}🚴 Track Delivery #{{ assignment.id }}{% endblock %}
+{% block topbar_actions %}<a href="/manage/" class="btn btn-outline btn-sm">← Manage</a>{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+#track-map{height:420px;border-radius:12px;border:1px solid var(--border);}
+.status-timeline{display:flex;flex-direction:column;gap:0;}
+.tl-item{display:flex;gap:14px;padding:12px 0;}
+.tl-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.tl-line{width:2px;background:var(--border);margin-left:7px;height:20px;}
+.tl-active .tl-dot{background:var(--green);box-shadow:0 0 10px rgba(16,185,129,.5);}
+.tl-done .tl-dot{background:var(--blue);}
+.tl-pending .tl-dot{background:var(--border2);}
+.tl-text{flex:1;}
+.tl-label{font-weight:600;font-size:.875rem;}
+.tl-sub{font-size:.75rem;color:var(--muted);margin-top:2px;}
+.pulse{animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="grid-2" style="margin-bottom:20px;">
+  <div>
+    <!-- STATUS CARD -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <div><div class="card-title">📦 Delivery Status</div></div>
+        <span class="badge {% if assignment.status == 'delivered' %}badge-green{% elif assignment.status == 'out_for_delivery' %}badge-orange{% else %}badge-blue{% endif %}">
+          {{ assignment.get_status_display }}
+        </span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;font-size:.875rem;">
+        <div><div style="color:var(--muted);font-size:.72rem;">Assignment ID</div><div style="font-weight:700;">#{{ assignment.id }}</div></div>
+        <div><div style="color:var(--muted);font-size:.72rem;">Volunteer</div><div style="font-weight:700;">{{ assignment.volunteer.user_profile.user.get_full_name|default:assignment.volunteer.user_profile.user.username }}</div></div>
+        <div><div style="color:var(--muted);font-size:.72rem;">Delivering To</div><div style="font-weight:700;">{{ assignment.food_request.area.name }}</div></div>
+        <div><div style="color:var(--muted);font-size:.72rem;">People</div><div style="font-weight:700;color:var(--orange);">{{ assignment.food_request.people_count }}</div></div>
+        <div><div style="color:var(--muted);font-size:.72rem;">ETA</div><div style="font-weight:700;color:var(--green);">{{ assignment.estimated_minutes }} minutes</div></div>
+        <div><div style="color:var(--muted);font-size:.72rem;">Assigned</div><div style="font-weight:700;">{{ assignment.assigned_at|date:"M j, H:i" }}</div></div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Delivery Timeline</div>
+      <div class="status-timeline">
+        <div class="tl-item {% if assignment.status in 'assigned,picked_up,out_for_delivery,delivered' %}tl-done{% else %}tl-pending{% endif %}">
+          <div class="tl-dot"></div>
+          <div class="tl-text"><div class="tl-label">✅ Volunteer Assigned</div><div class="tl-sub">{{ assignment.assigned_at|date:"M j, H:i" }}</div></div>
+        </div>
+        <div class="tl-line"></div>
+        <div class="tl-item {% if assignment.status == 'picked_up' or assignment.status == 'out_for_delivery' or assignment.status == 'delivered' %}tl-done{% elif assignment.status == 'assigned' %}tl-active{% else %}tl-pending{% endif %}">
+          <div class="tl-dot {% if assignment.status == 'assigned' %}pulse{% endif %}"></div>
+          <div class="tl-text"><div class="tl-label">🚴 Picking Up Food</div><div class="tl-sub">{{ assignment.picked_up_at|date:"M j, H:i"|default:"Pending..." }}</div></div>
+        </div>
+        <div class="tl-line"></div>
+        <div class="tl-item {% if assignment.status == 'out_for_delivery' or assignment.status == 'delivered' %}tl-done{% elif assignment.status == 'picked_up' %}tl-active{% else %}tl-pending{% endif %}">
+          <div class="tl-dot {% if assignment.status == 'picked_up' %}pulse{% endif %}"></div>
+          <div class="tl-text"><div class="tl-label">🚗 Out for Delivery</div><div class="tl-sub">On the way to {{ assignment.food_request.area.name }}</div></div>
+        </div>
+        <div class="tl-line"></div>
+        <div class="tl-item {% if assignment.status == 'delivered' %}tl-done{% elif assignment.status == 'out_for_delivery' %}tl-active{% else %}tl-pending{% endif %}">
+          <div class="tl-dot {% if assignment.status == 'out_for_delivery' %}pulse{% endif %}"></div>
+          <div class="tl-text"><div class="tl-label">✅ Delivered</div><div class="tl-sub">{{ assignment.delivered_at|date:"M j, H:i"|default:"Waiting..." }}</div></div>
+        </div>
+      </div>
+    </div>
+
+    {% if assignment.status == 'delivered' %}
+    <div class="alert alert-green">
+      <span class="alert-icon">🎉</span>
+      <div><strong>Delivery Complete!</strong><br>{{ assignment.people_fed }} people received food. {{ assignment.kg_delivered }}kg distributed.</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- MAP -->
+  <div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🗺️ Delivery Route</div></div>
+      <div id="track-map"></div>
+      <div style="font-size:.78rem;color:var(--muted);margin-top:10px;text-align:center;">
+        🟢 Pickup Location → 🔴 Delivery Destination
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const pickupLat = {{ pickup_lat }};
+const pickupLng = {{ pickup_lng }};
+const destLat = {{ dest_lat }};
+const destLng = {{ dest_lng }};
+
+// Use center of Tamil Nadu if no coords
+const centerLat = destLat || 11.5;
+const centerLng = destLng || 78.5;
+
+const map = L.map('track-map').setView([centerLat, centerLng], destLat ? 11 : 8);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '© OpenStreetMap contributors © CARTO'
+}).addTo(map);
+
+function makeIcon(color, emoji) {
+  return L.divIcon({
+    html: `<div style="width:36px;height:36px;border-radius:50%;background:${color};border:3px solid white;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.5);">${emoji}</div>`,
+    className:'', iconSize:[36,36], iconAnchor:[18,18], popupAnchor:[0,-18]
+  });
+}
+
+if (pickupLat && pickupLat !== 0) {
+  L.marker([pickupLat, pickupLng], {icon: makeIcon('#10b981','🍱')})
+    .addTo(map).bindPopup('<strong>🍱 Pickup Location</strong><br>Food collected here');
+}
+
+if (destLat && destLat !== 0) {
+  L.marker([destLat, destLng], {icon: makeIcon('#ef4444','🙏')})
+    .addTo(map).bindPopup(`<strong>🙏 Delivery Destination</strong><br>{{ assignment.food_request.area.name }}<br>{{ assignment.food_request.people_count }} people waiting`);
+}
+
+if (pickupLat && pickupLat !== 0 && destLat && destLat !== 0) {
+  const route = L.polyline([[pickupLat, pickupLng],[destLat, destLng]], {
+    color:'#3b82f6', weight:4, opacity:.8, dashArray:'10,8'
+  }).addTo(map);
+  map.fitBounds(route.getBounds(), {padding:[30,30]});
+}
+
+// Auto-refresh status every 15s
+setInterval(() => {
+  fetch('/api/live-stats/').then(r=>r.json()).then(d => {
+    if (d.success) console.log('Status checked');
+  });
+}, 15000);
+</script>
+{% endblock %}

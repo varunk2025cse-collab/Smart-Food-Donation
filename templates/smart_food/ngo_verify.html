@@ -1,0 +1,63 @@
+{% extends "smart_food/base.html" %}
+{% block title %}NGO Verification{% endblock %}
+{% block topbar_title %}🏢 NGO Verification{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:0 auto;">
+  {% if success %}<div class="alert alert-green" style="margin-bottom:16px;"><span class="alert-icon">✅</span><div>{{ success }}</div></div>{% endif %}
+  {% if error %}<div class="alert alert-red" style="margin-bottom:16px;"><span class="alert-icon">❌</span><div>{{ error }}</div></div>{% endif %}
+
+  {% if ngo_profile and ngo_profile.is_verified %}
+  <div class="card" style="text-align:center;padding:40px;border-color:rgba(16,185,129,.3);">
+    <div style="font-size:3rem;margin-bottom:12px;">✅</div>
+    <div style="font-size:1.3rem;font-weight:800;color:var(--green);">Your NGO is Verified!</div>
+    <div style="color:var(--muted);margin-top:8px;">{{ ngo_profile.organization_name }}</div>
+    <div style="margin-top:16px;"><a href="/ngo/" class="btn btn-green">Go to NGO Portal →</a></div>
+  </div>
+  {% else %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header">
+      <div><div class="card-title">🏢 Register / Update NGO Profile</div>
+      <div class="card-subtitle">Get verified to access NGO-specific features and priority matching</div></div>
+      {% if ngo_profile %}<span class="badge badge-orange">⏳ Pending Verification</span>{% endif %}
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Organization Name *</label>
+        <input type="text" name="organization_name" class="form-control" placeholder="Full legal name of your NGO" value="{{ ngo_profile.organization_name|default:'' }}" required>
+      </div>
+      <div class="form-row cols-2">
+        <div class="form-group">
+          <label>Registration Number</label>
+          <input type="text" name="registration_number" class="form-control" placeholder="NGO / Trust reg. number" value="{{ ngo_profile.registration_number|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label>People Served Daily</label>
+          <input type="number" name="people_served_daily" class="form-control" placeholder="e.g. 200" value="{{ ngo_profile.people_served_daily|default:'' }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Website (optional)</label>
+        <input type="url" name="website" class="form-control" placeholder="https://yourngo.org" value="{{ ngo_profile.website|default:'' }}">
+      </div>
+      <div class="form-group">
+        <label>About Your Organization *</label>
+        <textarea name="description" class="form-control" rows="4" placeholder="Describe your NGO — who you serve, how many people, what food you need..." required>{{ ngo_profile.description|default:'' }}</textarea>
+      </div>
+      <button type="submit" class="btn btn-green btn-full">🏢 Submit for Verification</button>
+    </form>
+  </div>
+
+  <div class="card" style="background:var(--blue-glow);border-color:rgba(59,130,246,.2);">
+    <div style="font-size:.875rem;color:#93c5fd;line-height:1.8;">
+      <strong style="display:block;color:var(--blue);margin-bottom:8px;">🔵 Benefits of NGO Verification:</strong>
+      ✅ Verified badge on all your requests<br>
+      ✅ Priority matching with available donations<br>
+      ✅ Access to recurring donation subscriptions<br>
+      ✅ Dedicated NGO Portal dashboard<br>
+      ✅ Food bank inventory access
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

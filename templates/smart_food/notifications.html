@@ -1,0 +1,25 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block topbar_title %}🔔 Notifications{% endblock %}
+{% block topbar_actions %}
+<form method="post" style="display:inline;">{% csrf_token %}<button type="submit" class="btn btn-outline btn-sm">✓ Mark All Read</button></form>
+{% endblock %}
+{% block content %}
+<div class="card">
+  {% for n in notifications %}
+  <div style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);{% if not n.is_read %}background:rgba(16,185,129,.04);{% endif %}">
+    <div style="font-size:1.5rem;flex-shrink:0;">
+      {% if n.notif_type == 'assignment' %}🚴{% elif n.notif_type == 'delivered' %}✅{% elif n.notif_type == 'urgent' %}🔴{% elif n.notif_type == 'fraud' %}⚠️{% elif n.notif_type == 'new_donation' %}🍱{% else %}🔔{% endif %}
+    </div>
+    <div style="flex:1;">
+      <div style="font-weight:{% if not n.is_read %}700{% else %}500{% endif %};font-size:.9rem;">{{ n.title }}</div>
+      <div style="font-size:.82rem;color:var(--text2);margin-top:4px;">{{ n.message }}</div>
+      <div style="font-size:.72rem;color:var(--muted);margin-top:4px;">{{ n.created_at|timesince }} ago</div>
+    </div>
+    {% if not n.is_read %}<div style="width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:6px;flex-shrink:0;"></div>{% endif %}
+  </div>
+  {% empty %}
+  <div class="empty-state"><div class="empty-state-icon">🔔</div><div class="empty-state-title">No notifications yet</div><div class="empty-state-sub">You'll see alerts here when food is matched, volunteers assigned, and deliveries completed.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

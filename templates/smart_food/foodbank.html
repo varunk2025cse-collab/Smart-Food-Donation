@@ -1,0 +1,69 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Food Bank Inventory{% endblock %}
+{% block nav_foodbank %}active{% endblock %}
+{% block topbar_title %}🏪 Food Bank Inventory{% endblock %}
+{% block content %}
+<div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+  <div class="stat-card green"><div class="stat-icon">📦</div><div class="stat-value">{{ total_items }}</div><div class="stat-label">Total Items Tracked</div></div>
+  <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-value">{{ low_stock_count }}</div><div class="stat-label">Low Stock Alerts</div></div>
+  <div class="stat-card blue"><div class="stat-icon">📍</div><div class="stat-value">{{ areas|length }}</div><div class="stat-label">Areas Covered</div></div>
+</div>
+
+<!-- ADD ITEM FORM -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><div class="card-title">➕ Add / Update Inventory Item</div></div>
+  <form method="post" <!-- add_inventory -->
+      action="/foodbank/add/">
+    {% csrf_token %}
+    <div class="form-row cols-3">
+      <div class="form-group"><label>Item Name *</label><input type="text" name="item_name" class="form-control" placeholder="e.g. Rice, Dal, Bread" required></div>
+      <div class="form-group"><label>Food Type *</label>
+        <select name="food_type" class="form-control">
+          <option value="raw">🌾 Raw Ingredients</option><option value="cooked">🍛 Cooked</option>
+          <option value="packaged">📦 Packaged</option><option value="grains">🌾 Grains</option>
+          <option value="dairy">🥛 Dairy</option><option value="fruits">🍎 Fruits</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Area *</label>
+        <select name="area" class="form-control" required>
+          <option value="">-- Select --</option>
+          {% for area in areas %}<option value="{{ area.id }}">{{ area.name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-row cols-3">
+      <div class="form-group"><label>Current Quantity *</label><input type="number" name="quantity" class="form-control" placeholder="0" step="0.1" min="0" required></div>
+      <div class="form-group"><label>Unit</label>
+        <select name="unit" class="form-control">
+          <option value="kg">kg</option><option value="litre">Litres</option>
+          <option value="pieces">Pieces</option><option value="packets">Packets</option><option value="boxes">Boxes</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Alert When Below</label><input type="number" name="minimum_threshold" class="form-control" value="5" step="0.1" min="0"></div>
+    </div>
+    <button type="submit" class="btn btn-green">💾 Save to Inventory</button>
+  </form>
+</div>
+
+<!-- INVENTORY TABLE -->
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Food Type</th><th>Area</th><th>Quantity</th><th>Min. Threshold</th><th>Stock Level</th><th>Last Updated</th></tr></thead>
+      <tbody>
+      {% for item in inventory %}
+      <tr>
+        <td style="font-weight:600;">{{ item.item_name }}</td>
+        <td>{{ item.get_food_type_display }}</td>
+        <td>{{ item.area.name }}</td>
+        <td style="font-weight:700;color:{% if item.is_low %}var(--red){% else %}var(--green){% endif %};">{{ item.quantity }} {{ item.unit }}</td>
+        <td style="color:var(--muted);">{{ item.minimum_threshold }} {{ item.unit }}</td>
+        <td>{% if item.is_low %}<span class="badge badge-red">⚠️ LOW</span>{% else %}<span class="badge badge-green">✓ OK</span>{% endif %}</td>
+        <td style="font-size:.75rem;color:var(--muted);">{{ item.last_updated|timesince }} ago</td>
+      </tr>
+      {% empty %}<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">No inventory items yet. Add the first item above.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

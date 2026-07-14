@@ -1,0 +1,82 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Leaderboard — Smart Food System{% endblock %}
+{% block nav_leaderboard %}active{% endblock %}
+{% block topbar_title %}🏆 Hall of Fame{% endblock %}
+{% block content %}
+<div style="text-align:center;margin-bottom:28px;">
+  <div style="font-size:3rem;">🏆</div>
+  <div style="font-size:1.5rem;font-weight:800;margin-top:8px;">Hall of Fame</div>
+  <div style="color:var(--muted);font-size:.9rem;margin-top:4px;">Celebrating heroes who fight hunger every day</div>
+</div>
+
+<div class="grid-3">
+  <!-- TOP DONORS -->
+  <div class="card">
+    <div style="text-align:center;padding:16px 0 20px;">
+      <div style="font-size:2rem;">🍱</div>
+      <div style="font-size:1rem;font-weight:700;margin-top:6px;">Top Food Donors</div>
+      <div style="font-size:.75rem;color:var(--muted);">Ranked by kg donated</div>
+    </div>
+    {% for d in top_donors %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);">
+      <div style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:800;flex-shrink:0;
+        background:{% if forloop.counter == 1 %}linear-gradient(135deg,#f59e0b,#fbbf24){% elif forloop.counter == 2 %}linear-gradient(135deg,#6b7280,#9ca3af){% elif forloop.counter == 3 %}linear-gradient(135deg,#b45309,#d97706){% else %}var(--surface2){% endif %};
+        color:{% if forloop.counter <= 3 %}#fff{% else %}var(--muted){% endif %};">
+        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.875rem;">{{ d.get_full_name|default:d.username }}</div>
+        <div style="font-size:.72rem;color:var(--muted);">{{ d.donation_count }} donations</div>
+      </div>
+      <div style="font-weight:800;color:var(--green);font-size:.9rem;">{{ d.total_kg|floatformat:0 }}kg</div>
+    </div>
+    {% empty %}<div style="text-align:center;color:var(--muted);padding:20px;font-size:.85rem;">No donors yet</div>{% endfor %}
+  </div>
+
+  <!-- TOP VOLUNTEERS -->
+  <div class="card">
+    <div style="text-align:center;padding:16px 0 20px;">
+      <div style="font-size:2rem;">🚴</div>
+      <div style="font-size:1rem;font-weight:700;margin-top:6px;">Top Volunteers</div>
+      <div style="font-size:.75rem;color:var(--muted);">Ranked by deliveries done</div>
+    </div>
+    {% for v in top_volunteers %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);">
+      <div style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:800;flex-shrink:0;
+        background:{% if forloop.counter == 1 %}linear-gradient(135deg,#f59e0b,#fbbf24){% elif forloop.counter == 2 %}linear-gradient(135deg,#6b7280,#9ca3af){% elif forloop.counter == 3 %}linear-gradient(135deg,#b45309,#d97706){% else %}var(--surface2){% endif %};
+        color:{% if forloop.counter <= 3 %}#fff{% else %}var(--muted){% endif %};">
+        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.875rem;">{{ v.user_profile.user.get_full_name|default:v.user_profile.user.username }}</div>
+        <div style="font-size:.72rem;color:var(--muted);">⭐{{ v.rating }} · {{ v.area.name|default:"—" }}</div>
+      </div>
+      <div style="font-weight:800;color:var(--blue);font-size:.9rem;">{{ v.total_deliveries }}</div>
+    </div>
+    {% empty %}<div style="text-align:center;color:var(--muted);padding:20px;font-size:.85rem;">No volunteers yet</div>{% endfor %}
+  </div>
+
+  <!-- TOP NGOs -->
+  <div class="card">
+    <div style="text-align:center;padding:16px 0 20px;">
+      <div style="font-size:2rem;">🏢</div>
+      <div style="font-size:1rem;font-weight:700;margin-top:6px;">Top NGOs</div>
+      <div style="font-size:.75rem;color:var(--muted);">Ranked by people helped</div>
+    </div>
+    {% for n in top_ngos %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);">
+      <div style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:800;flex-shrink:0;
+        background:{% if forloop.counter == 1 %}linear-gradient(135deg,#f59e0b,#fbbf24){% elif forloop.counter == 2 %}linear-gradient(135deg,#6b7280,#9ca3af){% elif forloop.counter == 3 %}linear-gradient(135deg,#b45309,#d97706){% else %}var(--surface2){% endif %};
+        color:{% if forloop.counter <= 3 %}#fff{% else %}var(--muted){% endif %};">
+        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.875rem;">{{ n.get_full_name|default:n.username }}</div>
+        <div style="font-size:.72rem;color:var(--muted);">{{ n.req_count }} requests</div>
+      </div>
+      <div style="font-weight:800;color:var(--purple);font-size:.9rem;">{{ n.people_fed|default:0 }} fed</div>
+    </div>
+    {% empty %}<div style="text-align:center;color:var(--muted);padding:20px;font-size:.85rem;">No NGOs yet</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

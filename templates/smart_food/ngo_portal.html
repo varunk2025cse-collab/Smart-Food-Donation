@@ -1,0 +1,69 @@
+{% extends "smart_food/base.html" %}
+{% block title %}NGO Portal — Smart Food System{% endblock %}
+{% block topbar_title %}🏢 NGO Portal{% endblock %}
+{% block topbar_actions %}<a href="/request-food/" class="btn btn-blue btn-sm">🙏 New Request</a>{% endblock %}
+{% block content %}
+<div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px;">
+  <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value">{{ stats.delivered }}</div><div class="stat-label">Requests Fulfilled</div></div>
+  <div class="stat-card blue"><div class="stat-icon">🙏</div><div class="stat-value">{{ stats.total_requests }}</div><div class="stat-label">Total Requests</div></div>
+  <div class="stat-card orange"><div class="stat-icon">⏳</div><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending</div></div>
+  <div class="stat-card purple"><div class="stat-icon">👥</div><div class="stat-value">{{ stats.people_helped }}</div><div class="stat-label">People Helped</div></div>
+</div>
+
+{% if ngo_profile %}
+<div class="card" style="margin-bottom:20px;border-color:rgba(16,185,129,.3);">
+  <div class="card-header"><div class="card-title">🏢 {{ ngo_profile.organization_name }}</div>
+    {% if ngo_profile.is_verified %}<span class="badge badge-green">✓ Verified NGO</span>{% else %}<span class="badge badge-orange">Pending Verification</span>{% endif %}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;font-size:.875rem;">
+    <div><div style="color:var(--muted);font-size:.75rem;">Reg. Number</div><div style="font-weight:600;">{{ ngo_profile.registration_number|default:"Not provided" }}</div></div>
+    <div><div style="color:var(--muted);font-size:.75rem;">People Served Daily</div><div style="font-weight:600;">{{ ngo_profile.people_served_daily }}</div></div>
+    <div><div style="color:var(--muted);font-size:.75rem;">Total Food Received</div><div style="font-weight:600;color:var(--green);">{{ ngo_profile.total_food_received_kg }} kg</div></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><div class="card-title">📋 My Food Requests</div><a href="/request-food/" class="btn btn-blue btn-sm">+ New</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Area</th><th>People</th><th>Hunger</th><th>Status</th><th>Matched</th></tr></thead>
+        <tbody>
+        {% for r in user_requests %}
+        <tr>
+          <td>#{{ r.id }}</td><td>{{ r.area.name }}</td>
+          <td style="font-weight:700;color:var(--orange);">{{ r.people_count }}</td>
+          <td>{% if r.hunger_level == 'high' %}<span class="badge badge-red">🔴 High</span>
+              {% elif r.hunger_level == 'medium' %}<span class="badge badge-orange">🟠 Med</span>
+              {% else %}<span class="badge badge-green">🟢 Low</span>{% endif %}</td>
+          <td>{% if r.status == 'delivered' %}<span class="badge badge-green">✅ Done</span>
+              {% elif r.status == 'assigned' %}<span class="badge badge-blue">🚴 Assigned</span>
+              {% else %}<span class="badge badge-orange">⏳ Pending</span>{% endif %}</td>
+          <td>{% if r.matched_donation %}<span class="badge badge-green">✓ Yes</span>
+              {% else %}<span class="badge badge-gray">No</span>{% endif %}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No requests yet. <a href="/request-food/" style="color:var(--green);">Create your first request →</a></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">🍱 Nearby Available Donations</div><a href="/donate/" class="btn btn-green btn-sm">+ Donate</a></div>
+    {% for d in nearby_donations %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:1.3rem;">{% if d.food_type == 'cooked' %}🍛{% elif d.food_type == 'fruits' %}🍎{% elif d.food_type == 'dairy' %}🥛{% elif d.food_type == 'bakery' %}🍞{% else %}📦{% endif %}</div>
+      <div style="flex:1;">
+        <div style="font-size:.875rem;font-weight:600;">{{ d.get_food_type_display }} — {{ d.quantity_kg }}kg</div>
+        <div style="font-size:.75rem;color:var(--muted);">📍 {{ d.pickup_area.name }} · Expires {{ d.expires_at|timesince }} ago</div>
+      </div>
+      {% if d.is_urgent %}<span class="badge badge-red">🔴 Urgent</span>{% else %}<span class="badge badge-green">Available</span>{% endif %}
+    </div>
+    {% empty %}
+    <div class="empty-state" style="padding:32px;"><div class="empty-state-icon">🍱</div><div class="empty-state-sub">No donations in your area right now</div></div>
+    {% endfor %}
+    <div style="text-align:center;margin-top:16px;"><a href="/request-food/" class="btn btn-blue btn-full">🙏 Request Available Food</a></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "smart_food/base.html" %}
+{% block title %}Volunteers — Smart Food System{% endblock %}
+{% block nav_volunteers %}active{% endblock %}
+{% block topbar_title %}🚴 Volunteers{% endblock %}
+{% block content %}
+<div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px;">
+  <div class="stat-card green"><div class="stat-icon">🟢</div><div class="stat-value">{{ available_count }}</div><div class="stat-label">Available Now</div></div>
+  <div class="stat-card orange"><div class="stat-icon">🟠</div><div class="stat-value">{{ busy_count }}</div><div class="stat-label">Currently Busy</div></div>
+  <div class="stat-card blue"><div class="stat-icon">⚫</div><div class="stat-value">{{ offline_count }}</div><div class="stat-label">Offline</div></div>
+  <div class="stat-card purple"><div class="stat-icon">🏆</div><div class="stat-value">{{ total_deliveries }}</div><div class="stat-label">Total Deliveries Done</div></div>
+</div>
+<div class="card">
+  <div class="card-header"><div class="card-title">All Registered Volunteers</div><div class="card-subtitle">Sorted by total deliveries completed</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rank</th><th>Name</th><th>Status</th><th>Area</th><th>Rating</th><th>Active Now</th><th>Total Done</th><th>Vehicle</th><th>Verified</th></tr></thead>
+      <tbody>
+      {% for v in volunteers %}
+      <tr>
+        <td style="color:var(--muted);font-weight:700;">#{{ forloop.counter }}</td>
+        <td style="font-weight:600;">{{ v.user_profile.user.get_full_name|default:v.user_profile.user.username }}</td>
+        <td>
+          {% if v.status == 'available' %}<span class="badge badge-green">🟢 Available</span>
+          {% elif v.status == 'busy' %}<span class="badge badge-orange">🟠 Busy</span>
+          {% else %}<span class="badge badge-gray">⚫ Offline</span>{% endif %}
+        </td>
+        <td>{{ v.area.name|default:"—" }}</td>
+        <td>
+          <span style="color:var(--orange);">{% for i in "12345" %}{% if forloop.counter <= v.rating|floatformat:0|add:"0" %}⭐{% endif %}{% endfor %}</span>
+          <span style="color:var(--muted);font-size:.78rem;"> ({{ v.rating }})</span>
+        </td>
+        <td style="font-weight:600;color:var(--blue);">{{ v.active_deliveries }}</td>
+        <td style="font-weight:700;color:var(--green);font-size:1.1rem;">{{ v.total_deliveries }}</td>
+        <td>{{ v.vehicle_type|capfirst }}</td>
+        <td>{% if v.is_verified %}<span class="badge badge-green">✓ Yes</span>{% else %}<span class="badge badge-gray">Pending</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:40px;">
+        No volunteers registered yet.<br>
+        <a href="/register/" style="color:var(--green);">Register as a volunteer →</a>
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
